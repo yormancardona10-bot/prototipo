@@ -1,0 +1,938 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   SISGESST · Identidad «Classic Xbox (2001) Green Cyber-Matrix 3D»
+   Fondo abisal, pods flotantes translúcidos, acentos neón y cifras tabulares.
+   ========================================================================== */
+
+@property --angulo-radar {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@theme {
+  /* --- Capas de profundidad --- */
+  --color-xbox-abisal: oklch(0.12 0.03 145);            /* #050B07 */
+  --color-xbox-abisal-2: oklch(0.15 0.04 145);
+  --color-xbox-pod: oklch(0.18 0.05 145 / 0.85);        /* #0F1E14/85 */
+  --color-xbox-pod-elevado: oklch(0.23 0.07 145 / 0.9);
+  --color-xbox-panel: oklch(0.16 0.045 145 / 0.72);
+  --color-xbox-borde: oklch(0.35 0.11 145 / 0.45);
+  --color-xbox-borde-fuerte: oklch(0.48 0.14 150 / 0.7);
+
+  /* --- Texto --- */
+  --color-texto: oklch(0.95 0.02 150);
+  --color-tenue: oklch(0.8 0.04 150);
+  --color-apagado: oklch(0.66 0.05 150);
+
+  /* --- Estados semánticos GTC-45 / Res. 0312 --- */
+  --color-riesgo-seguro: oklch(0.72 0.25 142);          /* #22C55E */
+  --color-riesgo-acento: oklch(0.78 0.18 190);          /* #2DD4BF */
+  --color-riesgo-medio: oklch(0.75 0.21 75);            /* #F59E0B */
+  --color-riesgo-critico: oklch(0.62 0.24 28);          /* #EF4444 */
+  --color-riesgo-info: oklch(0.72 0.16 235);
+  --color-riesgo-naranja: oklch(0.72 0.19 52);
+
+  /* --- Tipografía --- */
+  --font-sans: "Segoe UI", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* --- Radios y sombras --- */
+  --radius-pod: 4px;
+  --radius-control: 8px;
+  --shadow-neon: 0 0 30px color-mix(in oklch, var(--color-riesgo-seguro) 45%, transparent);
+  --shadow-neon-cian: 0 0 28px color-mix(in oklch, var(--color-riesgo-acento) 45%, transparent);
+
+  /* --- Animaciones --- */
+  --animate-aurora: aurora-flow 22s ease-in-out infinite alternate;
+  --animate-shimmer: shimmer-sweep 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  --animate-scan: scan-down 9s linear infinite;
+  --animate-pulso: pulso-neon 2.8s ease-in-out infinite;
+  --animate-flotar: flotar 7s ease-in-out infinite;
+  --animate-giro: giro 26s linear infinite;
+  --animate-radar: radar-rotar 4.2s linear infinite;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --alto-barra: 4.25rem;
+    --ancho-sidebar: 16.5rem;
+    --bisel-pod: 15px;
+    /* Coordenadas del cursor para la luz radial que sigue al mouse (0 % GPU). */
+    --mx: 50%;
+    --my: 50%;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    background-color: var(--color-xbox-abisal);
+  }
+
+  html,
+  body,
+  #app {
+    min-height: 100dvh;
+    background-color: var(--color-xbox-abisal);
+    color: var(--color-texto);
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    background-image:
+      radial-gradient(ellipse 70% 45% at 10% -10%, oklch(0.4 0.16 150 / 0.16), transparent 62%),
+      radial-gradient(ellipse 55% 40% at 96% 4%, oklch(0.5 0.14 190 / 0.12), transparent 58%),
+      radial-gradient(ellipse 45% 34% at 85% 105%, oklch(0.45 0.18 145 / 0.08), transparent 64%),
+      linear-gradient(180deg, #050b07 0%, #071009 58%, #040805 100%);
+    background-attachment: fixed;
+    animation: aurora-flow 26s ease-in-out infinite alternate;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: oklch(0.72 0.25 142 / 0.32);
+    color: #f2fff7;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-riesgo-acento);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-xbox-borde-fuerte) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #071009;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1f3a2a;
+    border: 2px solid #071009;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #2f5c40;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  /* Las cifras siempre alinean columnas. */
+  .tabular,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ============================================================================
+   CAPAS DE FONDO
+   ========================================================================== */
+
+@layer components {
+  .fondo-tecnico {
+    background-image:
+      linear-gradient(to right, oklch(0.45 0.14 145 / 0.075) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(0.45 0.14 145 / 0.075) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: radial-gradient(ellipse 85% 70% at 50% 20%, black 20%, transparent 78%);
+  }
+
+  .grid-perspectiva-xbox {
+    background-image:
+      linear-gradient(to right, oklch(0.45 0.14 145 / 0.16) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(0.45 0.14 145 / 0.16) 1px, transparent 1px);
+    background-size: 36px 36px;
+    transform: rotateX(62deg) translateY(-110px);
+    transform-origin: top center;
+    opacity: 0.35;
+  }
+
+  .aurora-xbox {
+    background:
+      radial-gradient(ellipse 50% 40% at 18% 22%, oklch(0.55 0.22 145 / 0.18), transparent 60%),
+      radial-gradient(ellipse 42% 36% at 82% 12%, oklch(0.6 0.16 190 / 0.14), transparent 62%),
+      radial-gradient(ellipse 36% 30% at 70% 88%, oklch(0.55 0.2 145 / 0.1), transparent 65%);
+    filter: blur(18px);
+    animation: aurora-flow 22s ease-in-out infinite alternate;
+  }
+
+  .linea-escaneo {
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      oklch(0.78 0.18 190 / 0.05) 42%,
+      oklch(0.78 0.18 190 / 0.14) 50%,
+      oklch(0.78 0.18 190 / 0.05) 58%,
+      transparent
+    );
+    animation: scan-down 9s linear infinite;
+  }
+
+  /* ==========================================================================
+     FLOATING PODS: paneles translúcidos con esquina biselada y borde neón
+     ========================================================================== */
+
+  .pod {
+    position: relative;
+    isolation: isolate;
+    background:
+      linear-gradient(155deg, oklch(0.21 0.06 148 / 0.9), oklch(0.145 0.04 148 / 0.82));
+    border: 1px solid oklch(0.6 0.18 148 / 0.24);
+    clip-path: polygon(
+      var(--bisel-pod) 0,
+      100% 0,
+      100% calc(100% - var(--bisel-pod)),
+      calc(100% - var(--bisel-pod)) 100%,
+      0 100%,
+      0 var(--bisel-pod)
+    );
+    box-shadow:
+      inset 0 1px 0 oklch(0.9 0.15 150 / 0.1),
+      inset 0 0 60px oklch(0.4 0.12 150 / 0.05);
+    filter: drop-shadow(0 20px 34px rgb(0 0 0 / 0.42));
+    backdrop-filter: blur(20px) saturate(1.1);
+    transition: border-color 180ms ease, filter 180ms ease, transform 180ms ease;
+  }
+
+  .pod::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      oklch(0.75 0.2 150 / 0.55) 18%,
+      oklch(0.82 0.16 190 / 0.8) 50%,
+      oklch(0.75 0.2 150 / 0.55) 82%,
+      transparent
+    );
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  .pod::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        transparent 0 3px,
+        oklch(0.9 0.1 150 / 0.012) 3px 4px
+      );
+    mix-blend-mode: screen;
+    z-index: -1;
+  }
+
+  .pod-interactivo {
+    transition: border-color 180ms ease, filter 180ms ease, transform 180ms ease;
+  }
+  .pod-interactivo:hover {
+    border-color: oklch(0.72 0.18 190 / 0.55);
+    filter: drop-shadow(0 0 22px oklch(0.6 0.16 190 / 0.18)) drop-shadow(0 24px 34px rgb(0 0 0 / 0.4));
+    transform: translateY(-2px);
+  }
+
+  .pod-elevado {
+    background:
+      linear-gradient(150deg, oklch(0.26 0.075 148 / 0.94), oklch(0.17 0.05 148 / 0.9));
+    border-color: oklch(0.65 0.19 150 / 0.35);
+  }
+
+  /* ==========================================================================
+     MOUSE SPOTLIGHT: foco radial dinámico que sigue el puntero sin re-renders
+     de Vue (--mx / --my actualizados por requestAnimationFrame).
+     ========================================================================== */
+
+  .mouse-spotlight {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    background: radial-gradient(
+      520px circle at var(--mx) var(--my),
+      rgba(163, 230, 53, 0.16),
+      transparent 45%
+    );
+    mix-blend-mode: screen;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+
+  .mouse-spotlight.activo {
+    opacity: 1;
+  }
+
+  /* Iluminación del borde metálico biselado al acercar el puntero */
+  .pod-interactivo:focus-visible,
+  .pod-interactivo:hover {
+    border-color: oklch(0.72 0.18 190 / 0.55);
+    box-shadow:
+      0 0 22px oklch(0.6 0.16 190 / 0.18),
+      0 24px 34px rgb(0 0 0 / 0.4);
+    transform: translateY(-2px);
+  }
+
+  /* Cabecera técnica de los pods */
+  .pod-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-bottom: 1px solid oklch(0.45 0.12 148 / 0.32);
+    padding: 0.7rem 1rem;
+    background: linear-gradient(90deg, oklch(0.25 0.07 148 / 0.5), transparent 70%);
+  }
+
+  /* ==========================================================================
+     TIPOGRAFÍA TÁCTICA
+     ========================================================================== */
+
+  .etiqueta-hud {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    line-height: 1.2;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-apagado);
+  }
+
+  .etiqueta-seccion {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-riesgo-acento);
+  }
+
+  .titulo-tactico {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--color-texto);
+  }
+
+  .texto-neon {
+    color: var(--color-riesgo-seguro);
+    text-shadow: 0 0 18px oklch(0.72 0.25 142 / 0.55);
+  }
+
+  .texto-degradado {
+    background: linear-gradient(92deg, #d9ffe9 0%, #7ef7c8 42%, #2dd4bf 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .coordenada {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    color: var(--color-apagado);
+  }
+
+  /* ==========================================================================
+     BOTONES TÁCTICOS
+     ========================================================================== */
+
+  .boton-base {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    overflow: hidden;
+    user-select: none;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      box-shadow 160ms ease,
+      transform 160ms ease;
+  }
+  .boton-base:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+  .boton-base:not(:disabled):active {
+    transform: translateY(1px) scale(0.985);
+  }
+
+  .boton-primario {
+    border-color: oklch(0.78 0.22 150 / 0.7);
+    background:
+      linear-gradient(180deg, oklch(0.76 0.22 148 / 0.95), oklch(0.62 0.2 148 / 0.95));
+    color: #04170b;
+    box-shadow:
+      0 0 0 1px oklch(0.85 0.15 150 / 0.25) inset,
+      0 0 26px oklch(0.72 0.25 142 / 0.32);
+  }
+  .boton-primario:hover {
+    box-shadow:
+      0 0 0 1px oklch(0.9 0.15 150 / 0.4) inset,
+      0 0 36px oklch(0.72 0.25 142 / 0.5);
+  }
+
+  .boton-secundario {
+    border-color: oklch(0.55 0.14 150 / 0.5);
+    background: oklch(0.2 0.05 148 / 0.75);
+    color: var(--color-texto);
+  }
+  .boton-secundario:hover {
+    border-color: oklch(0.75 0.17 190 / 0.6);
+    background: oklch(0.26 0.07 150 / 0.8);
+  }
+
+  .boton-ciber {
+    border-color: oklch(0.78 0.18 190 / 0.6);
+    background: oklch(0.78 0.18 190 / 0.13);
+    color: var(--color-riesgo-acento);
+  }
+  .boton-ciber:hover {
+    background: oklch(0.78 0.18 190 / 0.22);
+    box-shadow: 0 0 26px oklch(0.78 0.18 190 / 0.35);
+  }
+
+  .boton-aviso {
+    border-color: oklch(0.75 0.21 75 / 0.6);
+    background: oklch(0.75 0.21 75 / 0.13);
+    color: var(--color-riesgo-medio);
+  }
+  .boton-aviso:hover {
+    background: oklch(0.75 0.21 75 / 0.22);
+    box-shadow: 0 0 26px oklch(0.75 0.21 75 / 0.32);
+  }
+
+  .boton-peligro {
+    border-color: oklch(0.62 0.24 28 / 0.65);
+    background: oklch(0.62 0.24 28 / 0.14);
+    color: var(--color-riesgo-critico);
+  }
+  .boton-peligro:hover {
+    background: oklch(0.62 0.24 28 / 0.24);
+    box-shadow: 0 0 26px oklch(0.62 0.24 28 / 0.4);
+  }
+
+  .boton-fantasma {
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-tenue);
+  }
+  .boton-fantasma:hover {
+    border-color: oklch(0.55 0.12 150 / 0.4);
+    background: oklch(0.3 0.06 150 / 0.35);
+    color: var(--color-texto);
+  }
+
+  /* Haces de luz internos de los CTA principales (21st.dev) */
+  .boton-brillo::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-130%) skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.28), transparent);
+    transition: transform 700ms ease;
+    pointer-events: none;
+  }
+  .boton-brillo:hover::before {
+    transform: translateX(230%) skewX(-20deg);
+  }
+
+  /* ==========================================================================
+     CONTROLES DE FORMULARIO
+     ========================================================================== */
+
+  .input-tactico,
+  .select-tactico,
+  .textarea-tactico {
+    width: 100%;
+    border: 1px solid oklch(0.42 0.1 148 / 0.55);
+    border-radius: var(--radius-control);
+    background: oklch(0.14 0.04 148 / 0.85);
+    color: var(--color-texto);
+    font-size: 0.8125rem;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .input-tactico,
+  .select-tactico {
+    height: 2.35rem;
+    padding: 0 0.75rem;
+  }
+  .textarea-tactico {
+    min-height: 5.5rem;
+    padding: 0.55rem 0.75rem;
+    resize: vertical;
+  }
+  .select-tactico {
+    cursor: pointer;
+    appearance: none;
+    padding-right: 2rem;
+    background-image:
+      linear-gradient(45deg, transparent 50%, oklch(0.78 0.18 190) 50%),
+      linear-gradient(135deg, oklch(0.78 0.18 190) 50%, transparent 50%);
+    background-position:
+      calc(100% - 15px) 50%,
+      calc(100% - 10px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+  .input-tactico::placeholder,
+  .textarea-tactico::placeholder {
+    color: var(--color-apagado);
+  }
+  .input-tactico:hover,
+  .select-tactico:hover,
+  .textarea-tactico:hover {
+    border-color: oklch(0.62 0.13 150 / 0.7);
+  }
+  .input-tactico:focus,
+  .select-tactico:focus,
+  .textarea-tactico:focus {
+    border-color: oklch(0.78 0.18 190 / 0.75);
+    box-shadow: 0 0 0 3px oklch(0.78 0.18 190 / 0.14);
+    outline: none;
+  }
+  .input-tactico:disabled,
+  .select-tactico:disabled,
+  .textarea-tactico:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* ==========================================================================
+     TABLAS DE ALTA DENSIDAD
+     ========================================================================== */
+
+  .tabla-tactica {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.75rem;
+  }
+  .tabla-tactica thead th {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-apagado);
+    background: oklch(0.16 0.045 148 / 0.7);
+    border-bottom: 1px solid oklch(0.45 0.12 148 / 0.4);
+    padding: 0.55rem 1rem;
+    white-space: nowrap;
+  }
+  .tabla-tactica tbody tr {
+    border-bottom: 1px solid oklch(0.42 0.09 148 / 0.22);
+    transition: background-color 140ms ease;
+  }
+  .tabla-tactica tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .tabla-tactica tbody tr:hover {
+    background: oklch(0.3 0.07 148 / 0.28);
+  }
+  .tabla-tactica td {
+    padding: 0.6rem 1rem;
+    vertical-align: top;
+    color: var(--color-tenue);
+  }
+  .tabla-tactica tbody th {
+    padding: 0.6rem 1rem;
+    text-align: left;
+    font-weight: 500;
+    color: var(--color-texto);
+  }
+
+  /* ==========================================================================
+     MATRIZ DE CALOR GTC-45
+     ========================================================================== */
+
+  .celda-calor {
+    display: flex;
+    min-height: 2.5rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    border: 1px solid oklch(0.5 0.1 150 / 0.3);
+    border-radius: 4px;
+    padding: 0.25rem;
+    cursor: pointer;
+    color: var(--color-texto);
+    transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+  }
+  .celda-calor:hover {
+    transform: scale(1.045);
+    z-index: 2;
+  }
+  .celda-bajo {
+    background: oklch(0.66 0.22 145 / 0.22);
+    border-color: oklch(0.72 0.25 142 / 0.38);
+  }
+  .celda-medio {
+    background: oklch(0.75 0.21 75 / 0.2);
+    border-color: oklch(0.75 0.21 75 / 0.4);
+  }
+  .celda-alto {
+    background: oklch(0.72 0.19 52 / 0.26);
+    border-color: oklch(0.72 0.19 52 / 0.45);
+  }
+  .celda-muy-alto {
+    background: oklch(0.62 0.24 28 / 0.28);
+    border-color: oklch(0.62 0.24 28 / 0.5);
+  }
+  .celda-activa {
+    border-color: oklch(0.78 0.18 190 / 0.95);
+    box-shadow:
+      0 0 0 1px oklch(0.78 0.18 190 / 0.6),
+      0 0 22px oklch(0.78 0.18 190 / 0.45);
+    animation: pulso-neon 2.8s ease-in-out infinite;
+  }
+
+  /* ==========================================================================
+     CRONOGRAMA ANUAL
+     ========================================================================== */
+
+  .celda-cronograma {
+    display: inline-flex;
+    width: 100%;
+    min-width: 1.55rem;
+    height: 1.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+  .celda-cronograma:hover {
+    transform: scale(1.12);
+    z-index: 2;
+  }
+  .celda-vacio {
+    border-color: oklch(0.4 0.08 148 / 0.4);
+    background: oklch(0.16 0.04 148 / 0.5);
+    color: var(--color-apagado);
+  }
+  .celda-planeado {
+    border-color: oklch(0.72 0.16 235 / 0.45);
+    background: oklch(0.72 0.16 235 / 0.16);
+    color: oklch(0.8 0.14 235);
+  }
+  .celda-ejecutado {
+    border-color: oklch(0.72 0.25 142 / 0.5);
+    background: oklch(0.72 0.25 142 / 0.2);
+    color: oklch(0.84 0.22 145);
+  }
+  .celda-atrasado {
+    border-color: oklch(0.62 0.24 28 / 0.55);
+    background: oklch(0.62 0.24 28 / 0.2);
+    color: oklch(0.78 0.18 28);
+  }
+
+  /* ==========================================================================
+     UTILIDADES DE ENLACE Y PUNTOS VIVOS
+     ========================================================================== */
+
+  .enlace-tactico {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--color-riesgo-acento);
+    transition: color 140ms ease, text-shadow 140ms ease;
+  }
+  .enlace-tactico:hover {
+    color: #9ffcf1;
+    text-shadow: 0 0 14px oklch(0.78 0.18 190 / 0.6);
+  }
+
+  .punto-vivo {
+    position: relative;
+    display: inline-block;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 999px;
+    background: var(--color-riesgo-seguro);
+    box-shadow: 0 0 10px oklch(0.72 0.25 142 / 0.9);
+  }
+  .punto-vivo::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 999px;
+    border: 1px solid oklch(0.72 0.25 142 / 0.6);
+    animation: pulso-anillo 2.4s ease-out infinite;
+  }
+
+  .linea-hud {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, oklch(0.5 0.13 150 / 0.5), transparent);
+  }
+
+  .scroll-fino {
+    scrollbar-width: thin;
+  }
+
+  .borde-superior-neon {
+    position: relative;
+  }
+  .borde-superior-neon::after {
+    content: "";
+    position: absolute;
+    inset: -1px -1px auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--color-riesgo-seguro), var(--color-riesgo-acento), transparent);
+    opacity: 0.65;
+  }
+
+  .corte-esquina {
+    clip-path: polygon(
+      var(--bisel-pod) 0,
+      100% 0,
+      100% calc(100% - var(--bisel-pod)),
+      calc(100% - var(--bisel-pod)) 100%,
+      0 100%,
+      0 var(--bisel-pod)
+    );
+  }
+
+  .fondo-rejilla {
+    background-image:
+      linear-gradient(to right, oklch(0.5 0.13 148 / 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(0.5 0.13 148 / 0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  /* Radar PHVA */
+  .radar-poligono {
+    filter: drop-shadow(0 0 10px oklch(0.78 0.18 190 / 0.45));
+    animation: radar-entrada 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .radar-barrido {
+    transform-origin: center;
+    animation: radar-rotar 4.2s linear infinite;
+    opacity: 0.5;
+  }
+
+  /* Desplazamiento horizontal con degradado en los bordes */
+  .desborde-lateral {
+    mask-image: linear-gradient(90deg, transparent, black 12px, black calc(100% - 12px), transparent);
+  }
+}
+
+/* ============================================================================
+   ANIMACIONES
+   ========================================================================== */
+
+@keyframes aurora-flow {
+  0% {
+    background-position: 0% 50%, 100% 0%, 100% 100%, 0 0;
+  }
+  50% {
+    background-position: 7% 4%, 93% 7%, 91% 94%, 0 0;
+  }
+  100% {
+    background-position: 3% 8%, 96% 3%, 86% 97%, 0 0;
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+@keyframes scan-down {
+  0% {
+    transform: translateY(-120%);
+  }
+  100% {
+    transform: translateY(120vh);
+  }
+}
+
+@keyframes pulso-neon {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px oklch(0.78 0.18 190 / 0.45),
+      0 0 14px oklch(0.78 0.18 190 / 0.25);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px oklch(0.82 0.18 190 / 0.8),
+      0 0 26px oklch(0.78 0.18 190 / 0.55);
+  }
+}
+
+@keyframes pulso-anillo {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  80%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes flotar {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes radar-rotar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes radar-entrada {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ============================================================================
+   TRANSICIONES DE VISTA Y DE RUTA
+   ========================================================================== */
+
+.pagina-enter-active,
+.pagina-leave-active {
+  transition: opacity 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pagina-enter-from {
+  opacity: 0;
+  transform: translateY(10px) scale(0.995);
+}
+.pagina-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.998);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+  }
+  .pagina-enter-from,
+  .pagina-leave-to {
+    transform: none;
+  }
+}
+
+/* ============================================================================
+   IMPRESIÓN DEL INFORME
+   ========================================================================== */
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body,
+  #app {
+    background: #fff !important;
+    color: #111 !important;
+    min-height: auto;
+  }
+
+  body {
+    animation: none !important;
+    background-image: none !important;
+  }
+
+  .no-imprimir,
+  .xbox-fondo-global {
+    display: none !important;
+  }
+
+  .informe,
+  .informe * {
+    color: #111 !important;
+    background: transparent !important;
+    border-color: #bbb !important;
+    box-shadow: none !important;
+    filter: none !important;
+    text-shadow: none !important;
+  }
+
+  .informe {
+    max-width: none !important;
+    width: 100% !important;
+    clip-path: none !important;
+    border: 0 !important;
+  }
+
+  .informe .etiqueta-seccion {
+    color: #0f5132 !important;
+  }
+
+  .informe .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

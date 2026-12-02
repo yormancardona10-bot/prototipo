@@ -1,0 +1,79 @@
+schema: spec-driven
+
+# Contexto maestro de SISGESST. Guía la generación de todos los artefactos
+# (propuesta, diseño, especificaciones y tareas) y las operaciones de OpenSpec.
+context: |
+  ## Proyecto
+  SISGESST — Sistema de Gestión de Seguridad y Salud en el Trabajo. Prototipo
+  interactivo 100 % frontend que evoluciona el boceto existente sin conservar
+  dependencias de servidor.
+
+  ## Idioma
+  Todo el contenido debe redactarse en español: propuestas, diseño,
+  especificaciones, tareas, comentarios de código, documentación y textos de
+  interfaz de usuario. Los mensajes de commit también, si algún día se usaran.
+
+  ## Arquitectura 100 % frontend
+  - Stack: React + TypeScript + Vite + Tailwind CSS.
+  - Cero backend, cero llamadas HTTP (fetch/axios/WebSocket), cero APIs
+    externas, cero autenticación real y cero variables de entorno de servicio.
+  - Toda la información opera con datos simulados realistas tipados en
+    `src/data/mockSisgesst.ts`.
+  - Persistencia en `localStorage`, con repositorio local reactivo, versionado
+    del esquema de datos y acción "Restaurar datos demo".
+  - El prototipo debe funcionar completamente offline en el navegador.
+
+  ## Dominio normativo colombiano
+  - Resolución 0312 de 2019: Estándares Mínimos del SG-SST y ciclo PHVA
+    (Planear 25 %, Hacer 60 %, Verificar 5 %, Actuar 10 %).
+  - Matriz de Identificación de Peligros, Evaluación y Valoración de Riesgos
+    GTC-45: NP = ND × NE, NR = NP × NC, niveles de aceptabilidad I, II, III y IV,
+    jerarquía de controles y medidas de intervención.
+  - Se conservan los módulos del boceto: empresas, procesos, actividades,
+    tareas, requisitos legales (company_requirement), autoevaluación,
+    cronograma anual (detail_schedule), indicadores SST y catálogos maestros.
+
+  ## Dirección estética
+  "Centro de Mando Táctico y Prevención Industrial": alto contraste,
+  superficies oscuras o técnico-industriales equilibradas, acentos semánticos
+  de seguridad operativa, tipografía limpia con números tabulares
+  (`tabular-nums`) para indicadores y cero plantillas genéricas.
+  Aplicar `frontend-design`, `21st-ui-*`, `modern-web-guidance` (View
+  Transitions API, Container Queries y Popover API) y
+  `vercel-react-best-practices` (componentes pequeños, tipados, sin prop
+  drilling).
+
+  ## Control de versiones
+  Prohibido ejecutar `git commit` y `git push` en cualquier fase del proyecto.
+
+rules:
+  proposal:
+    - Redactar íntegramente en español.
+    - Explicitar que el alcance es 100 % frontend, sin backend ni peticiones HTTP.
+    - Vincular cada capacidad con Resolución 0312 de 2019 y/o GTC-45 cuando aplique.
+    - Declarar lo que queda fuera de alcance (autenticación real, APIs, PDF en servidor).
+  design:
+    - Describir la dirección estética "Centro de Mando Táctico y Prevención Industrial".
+    - Justificar el uso de View Transitions API, Container Queries y Popover API.
+    - Definir el esquema de `mockSisgesst.ts`, las claves de `localStorage` y la estrategia de restauración demo.
+    - Mantener componentes pequeños, desacoplados y tipados en TypeScript, sin prop drilling.
+  specs:
+    - Usar formato Given/When/Then en español.
+    - Cubrir explícitamente los cálculos GTC-45 (NP, NR, aceptabilidad I–IV) y el puntaje PHVA de la Resolución 0312.
+    - Cada requisito debe ser verificable sin red ni servidor.
+    - Incluir criterios de persistencia y restauración de datos simulados.
+  tasks:
+    - Dividir el trabajo en pasos de máximo 2 horas.
+    - Iniciar por la capa de datos simulados antes de las vistas.
+    - No incluir tareas de backend, despliegue de API ni autenticación real.
+    - Verificar al final de cada bloque que `npm run build` y `npm run lint` pasan.
+
+operations:
+  apply:
+    guidance:
+      - Mantener la aplicación funcional offline en todo momento.
+      - No introducir dependencias que requieran red en tiempo de ejecución.
+      - Respetar los datos demo existentes y versionar cualquier cambio de esquema.
+  archive:
+    guidance:
+      - Resumir el resultado del archivado en español antes de finalizar.

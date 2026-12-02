@@ -1,0 +1,101 @@
+<script setup lang="ts">
+import { computed, useRouter } from 'vue'
+import { useRoute } from 'vue-router'
+import { Menu, Sun, Volume2, VolumeX, Home } from '@lucide/vue'
+import { navegacionPorRuta } from '@/lib/navegacion'
+import { useSonidoTactico } from '@/composables/useSonidoTactico'
+import Boton from '@/components/ui/Boton.vue'
+import CommandPalette from './CommandPalette.vue'
+import BotonRestaurarDemo from './BotonRestaurarDemo.vue'
+import SddArchitectureDrawer from './SddArchitectureDrawer.vue'
+import SelectorEmpresa from './SelectorEmpresa.vue'
+import SelectorRol from './SelectorRol.vue'
+import VozTactica from './VozTactica.vue'
+
+const props = defineProps<{ titulo: string; menuAbierto: boolean; modoPlanta: boolean }>()
+const emit = defineEmits<{ abrirMenu: []; alternarModoPlanta: [] }>()
+
+const route = useRoute()
+const router = useRouter()
+const { silenciado, alternar } = useSonidoTactico()
+
+const tituloCalculado = computed(() => {
+  if (route.path.endsWith('/informe')) return 'Informe ejecutivo imprimible'
+  return navegacionPorRuta(route.path)?.nombre ?? props.titulo
+})
+</script>
+
+<template>
+  <header class="no-imprimir sticky top-0 z-30 border-b border-xbox-borde bg-[#09150E]/92">
+    <div class="flex h-16 items-center gap-2 px-4 sm:px-6">
+      <Boton
+        variante="fantasma"
+        tamano="icono"
+        class="lg:hidden"
+        aria-label="Abrir menú de navegación"
+        :aria-expanded="menuAbierto"
+        aria-controls="navegacion-lateral"
+        @click="emit('abrirMenu')"
+      >
+        <Menu aria-hidden class="size-4" />
+      </Boton>
+
+      <div class="min-w-0 flex-1">
+        <p class="etiqueta-seccion hidden xl:block">Centro de mando táctico</p>
+        <p class="truncate text-sm font-semibold text-texto">{{ tituloCalculado }}</p>
+        <!-- Botón Portada visible en sm y acima -->
+        <Boton
+          v-if="!menuAbierto"
+          sm:inline
+          variante="fantasma"
+          tamano="icono"
+          class="border-[#22C55E]/40 hover:border-[#A3E635] hover:bg-[#132A1C] text-[#E7EEF8]"
+          aria-label="Portada"
+          @click="router.push('/'); reproducirRespuestaVoz('inicio')"
+        >
+          <Home aria-hidden class="size-4" /> Portada
+        </Boton>
+      </div>
+
+      <div class="hidden items-center gap-2 md:flex">
+        <SelectorEmpresa />
+        <SelectorRol />
+      </div>
+
+      <div aria-hidden class="mx-2 hidden h-5 w-px bg-xbox-borde md:block" />
+
+      <div class="flex items-center gap-1.5">
+        <CommandPalette />
+        <Boton
+          :variante="modoPlanta ? 'primario' : 'fantasma'"
+          tamano="icono"
+          :aria-pressed="modoPlanta"
+          :aria-label="modoPlanta ? 'Desactivar modo Supervisión en Planta' : 'Activar modo Supervisión en Planta (alto contraste)'"
+          title="Supervisión en Planta (alto contraste solar)"
+          :class="!modoPlanta && 'border border-xbox-borde bg-[#0F1E14]/70 text-tenue hover:text-texto'"
+          @click="emit('alternarModoPlanta')"
+        >
+          <Sun aria-hidden class="size-4" />
+        </Boton>
+        <Boton
+          variante="fantasma"
+          tamano="icono"
+          :aria-pressed="!silenciado"
+          :aria-label="silenciado ? 'Activar audio táctico' : 'Silenciar audio táctico'"
+          :title="silenciado ? 'Audio táctico silenciado' : 'Audio táctico activo'"
+          class="border border-xbox-borde bg-[#0F1E14]/70 text-tenue hover:text-texto"
+          @click="alternar"
+        >
+          <VolumeX v-if="silenciado" aria-hidden class="size-4" />
+          <Volume2 v-else aria-hidden class="size-4 text-riesgo-acento" />
+        </Boton>
+        <VozTactica />
+        <BotonRestaurarDemo />
+        <SddArchitectureDrawer />
+      </div>
+    </div>
+    <div class="border-t border-xbox-borde px-4 py-2 md:hidden">
+      <SelectorEmpresa clase="w-full [&_select]:max-w-none" />
+    </div>
+  </header>
+</template>
