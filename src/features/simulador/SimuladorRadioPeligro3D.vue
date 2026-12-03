@@ -52,23 +52,23 @@ function cambiarRadio(evento: Event): void {
       </template>
     </EncabezadoTarjeta>
 
-    <div class="grid min-w-0 xl:grid-cols-[minmax(18rem,0.72fr)_minmax(0,1.5fr)]">
-      <div class="space-y-4 border-b border-xbox-borde p-4 xl:border-b-0 xl:border-r">
-        <div>
+    <div class="grid min-w-0 items-center gap-4 px-4 pb-2 xl:grid-cols-[minmax(18.5rem,0.75fr)_minmax(0,1.5fr)]">
+      <div class="space-y-3 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+        <div class="bento-celda p-3">
           <label for="origen-peligro" class="text-xs font-semibold text-texto">Punto de origen</label>
           <select id="origen-peligro" :value="origenId" class="select-tactico mt-2 text-xs" @change="cambiarOrigen">
             <option v-for="item in Object.values(ORIGENES_PELIGRO)" :key="item.id" :value="item.id">
               {{ item.nombre }}
             </option>
           </select>
-          <p class="mt-1.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-apagado">
+          <p class="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-apagado">
             <Flame v-if="origenId === 'caldera'" aria-hidden class="mt-0.5 size-3.5 shrink-0 text-riesgo-critico" />
             <Zap v-else aria-hidden class="mt-0.5 size-3.5 shrink-0 text-riesgo-medio" />
             {{ origen.descripcion }}
           </p>
         </div>
 
-        <div class="rounded-[10px] border border-riesgo-critico/25 bg-riesgo-critico/6 p-3">
+        <div class="bento-celda p-3">
           <div class="flex items-center justify-between gap-3">
             <label for="radio-afectacion" class="text-xs font-semibold text-texto">Radio de afectación</label>
             <output for="radio-afectacion" class="tabular text-lg font-bold text-riesgo-critico">{{ radio }} m</output>
@@ -93,8 +93,8 @@ function cambiarRadio(evento: Event): void {
           </p>
         </div>
 
-        <dl class="grid grid-cols-2 gap-2">
-          <div class="rounded-[9px] border border-xbox-borde bg-[#0C1811]/70 p-3">
+        <dl class="grid grid-cols-2 gap-3">
+          <div class="bento-celda px-3 py-2.5">
             <dt class="flex items-center gap-1.5 text-[10px] text-apagado">
               <Crosshair aria-hidden class="size-3.5 text-riesgo-critico" /> Puestos dentro
             </dt>
@@ -103,7 +103,7 @@ function cambiarRadio(evento: Event): void {
               <span class="ml-1 text-xs font-normal text-apagado">/ {{ resultado.puestosTotales }}</span>
             </dd>
           </div>
-          <div class="rounded-[9px] border border-xbox-borde bg-[#0C1811]/70 p-3">
+          <div class="bento-celda px-3 py-2.5">
             <dt class="flex items-center gap-1.5 text-[10px] text-apagado">
               <Users aria-hidden class="size-3.5 text-riesgo-critico" /> Dotación dentro
             </dt>
@@ -114,24 +114,26 @@ function cambiarRadio(evento: Event): void {
           </div>
         </dl>
 
-        <Boton
-          variante="secundario"
-          tamano="sm"
-          :disabled="origenId === 'caldera' && radio === RADIO_INICIAL"
-          @click="actualizar('caldera', RADIO_INICIAL)"
-        >
-          <RotateCcw aria-hidden class="size-3.5" />
-          Reiniciar escenario
-        </Boton>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <Boton
+            variante="secundario"
+            tamano="sm"
+            :disabled="origenId === 'caldera' && radio === RADIO_INICIAL"
+            @click="actualizar('caldera', RADIO_INICIAL)"
+          >
+            <RotateCcw aria-hidden class="size-3.5" />
+            Reiniciar escenario
+          </Boton>
+        </div>
         <p class="text-[10px] leading-relaxed text-apagado">
           Modelo geométrico demostrativo, no un cálculo normativo de explosión. La dotación se reparte localmente por
           pesos de estación; no representa ubicaciones personales en tiempo real.
         </p>
       </div>
 
-      <figure class="min-w-0 bg-[#050B07]/45">
+      <figure class="min-w-0 border-0 bg-transparent">
         <VisorRadioPeligro :origen="origen" :radio="radio" :puestos="resultado.puestos" />
-        <figcaption class="flex flex-wrap items-center justify-between gap-2 border-t border-xbox-borde px-4 py-2.5 text-[10px] text-apagado">
+        <figcaption class="flex flex-wrap items-center justify-between gap-2 border-0 px-4 py-2 text-[10px] text-apagado drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
           <span class="inline-flex items-center gap-1.5">
             <RadioTower aria-hidden class="size-3.5 text-riesgo-acento" />
             Arrastra para orbitar · rueda para acercar
@@ -144,25 +146,32 @@ function cambiarRadio(evento: Event): void {
       </figure>
     </div>
 
-    <div class="border-t border-xbox-borde p-4">
+    <div class="px-4 pb-4 pt-2 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
       <p class="sr-only" role="status" aria-live="polite">
         Radio {{ radio }} metros desde {{ origen.nombre }}: {{ resultado.puestosAfectados }} puestos y
         {{ resultado.trabajadoresAfectados }} trabajadores dentro del área.
       </p>
-      <ul class="grid gap-2 sm:grid-cols-2 2xl:grid-cols-4" aria-label="Estaciones y distancia al origen">
+      <ul class="grid gap-2.5 sm:grid-cols-2 2xl:grid-cols-4" aria-label="Estaciones y distancia al origen">
         <li
           v-for="puesto in resultado.puestos"
           :key="puesto.id"
-          class="rounded-[8px] border px-3 py-2 text-xs"
-          :class="puesto.afectado ? 'border-riesgo-critico/45 bg-riesgo-critico/8' : 'border-xbox-borde bg-[#0C1811]/55'"
+          class="bento-celda px-3 py-2 text-xs"
+          :class="puesto.afectado ? 'border-riesgo-critico/35' : ''"
         >
           <div class="flex items-start justify-between gap-2">
-            <p class="font-semibold text-texto">{{ puesto.nombre }}</p>
+            <p class="flex items-center gap-1.5 font-semibold text-texto">
+              <span
+                aria-hidden
+                class="size-1.5 shrink-0 rounded-full"
+                :class="puesto.afectado ? 'bg-riesgo-critico' : 'bg-riesgo-seguro'"
+              />
+              {{ puesto.nombre }}
+            </p>
             <span class="shrink-0 text-[9px] font-bold uppercase" :class="puesto.afectado ? 'text-riesgo-critico' : 'text-riesgo-seguro'">
               {{ puesto.afectado ? 'Dentro' : 'Fuera' }}
             </span>
           </div>
-          <p class="tabular mt-1 text-[10px] text-tenue">
+          <p class="tabular mt-1 pl-3 text-[10px] text-tenue">
             {{ puesto.distancia.toFixed(1).replace('.', ',') }} m · {{ puesto.puestos }} puestos · {{ puesto.trabajadores }} personas
           </p>
         </li>

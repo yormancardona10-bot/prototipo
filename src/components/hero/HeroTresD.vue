@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { ShieldAlert, ShieldCheck } from '@lucide/vue'
+import { crearBarreraInvisible, crearPisoTecnologico } from '@/components/three/pisoTecnologico'
 
-const COLOR_FONDO = 0x0a0f15
 const COLOR_HALO_RIESGO = 0xef4444
 const COLOR_HALO_AVISO = 0xf59e0b
 const COLOR_HALO_SEGURO = 0x22c55e
@@ -77,15 +77,35 @@ function formatearPuntaje(valor: number): string {
   return valor.toFixed(1).replace('.', ',')
 }
 
+function esWebGLSoftware(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
+  try {
+    const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    if (!ext) return false
+    const nombre = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '')
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(nombre)
+  } catch {
+    return false
+  }
+}
+
 let frameId = 0
+let temporizadorSoftware = 0
 
 onMounted(() => {
   const contenedor = contenedorRef.value
   if (!contenedor || errorWebgl.value) return
 
+  const canvasSonda = document.createElement('canvas')
+  const glSonda = canvasSonda.getContext('webgl2') || canvasSonda.getContext('webgl')
+  if (!glSonda) {
+    errorWebgl.value = true
+    return
+  }
+  const softwareGl = esWebGLSoftware(glSonda)
+
   let renderer: THREE.WebGLRenderer
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+    renderer = new THREE.WebGLRenderer({ antialias: !softwareGl, alpha: true, powerPreference: 'high-performance' })
   } catch {
     errorWebgl.value = true
     return
@@ -95,14 +115,13 @@ onMounted(() => {
   const alto = contenedor.clientHeight || 460
 
   const escena = new THREE.Scene()
-  escena.background = new THREE.Color(COLOR_FONDO)
-  escena.fog = new THREE.FogExp2(COLOR_FONDO, 0.026)
 
   const camara = new THREE.PerspectiveCamera(42, ancho / alto, 0.1, 80)
   camara.position.set(0, 5.6, 12.4)
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+  renderer.setPixelRatio(softwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5))
   renderer.setSize(ancho, alto)
+  renderer.setClearColor(0x000000, 0)
   renderer.domElement.style.display = 'block'
   renderer.domElement.style.touchAction = 'none'
   contenedor.appendChild(renderer.domElement)
@@ -137,16 +156,22 @@ onMounted(() => {
   const grupoMundo = new THREE.Group()
   escena.add(grupoMundo)
 
-  // Piso y retícula técnica
-  const pisoGeo = new THREE.BoxGeometry(28, 0.3, 18)
-  const pisoMat = new THREE.MeshStandardMaterial({ color: 0x0a1320, roughness: 0.86, metalness: 0.2 })
-  const piso = new THREE.Mesh(pisoGeo, pisoMat)
-  piso.position.y = -0.16
-  grupoMundo.add(piso)
+  // Piso tecnológico táctico y barrera invisible perimetral Fresnel
+  const pisoTecnologico = crearPisoTecnologico({
+    ancho: 18,
+    profundo: 11,
+    pasoCelda: 0.75,
+    radiosMedicion: [2.1, 3.8, 5.2],
+  })
+  grupoMundo.add(pisoTecnologico)
 
-  const rejilla = new THREE.GridHelper(28, 28, 0x173047, 0x0e2233)
-  rejilla.position.y = 0.005
-  grupoMundo.add(rejilla)
+  const { malla: barreraInvisible, material: barreraMat } = crearBarreraInvisible({
+    ancho: 14.6,
+    alto: 3.1,
+    profundo: 7.4,
+    color: COLOR_EDGES,
+  })
+  grupoMundo.add(barreraInvisible)
 
   // Línea de proceso entre estaciones
   const puntosProceso = [
@@ -174,61 +199,133 @@ onMounted(() => {
   }
 
   const crearDetalleEstacion = (tipo: TipoEstacion, grupo: THREE.Group) => {
-    const materialEstructura = new THREE.MeshStandardMaterial({ color: 0x2b3b4f, roughness: 0.42, metalness: 0.6 })
-    const materialDetalle = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.35, metalness: 0.7 })
+    const materialEstructura = new THREE.MeshStandardMaterial({ color: 0x1e352b, roughness: 0.4, metalness: 0.62 })
+    const materialDetalle = new THREE.MeshStandardMaterial({ color: 0x3b5b4f, roughness: 0.34, metalness: 0.68 })
+    const materialPantalla = new THREE.MeshStandardMaterial({
+      color: 0x0b2a24,
+      emissive: 0x2dd4bf,
+      emissiveIntensity: 0.55,
+      roughness: 0.25,
+      metalness: 0.3,
+    })
+    const materialCruz = new THREE.MeshStandardMaterial({
+      color: 0x22c55e,
+      emissive: 0x22c55e,
+      emissiveIntensity: 0.75,
+      roughness: 0.25,
+    })
 
     if (tipo === 'corte') {
-      const base = crearCaja(2.5, 0.95, 1.5, materialEstructura)
-      base.position.y = 0.475
-      grupo.add(base)
+      // Estación Ergonómica de Trabajo (mesa regulable + monitores + silla ergonómica + tapete antifatiga)
+      const tapete = crearCaja(2.55, 0.05, 1.85, materialEstructura)
+      tapete.position.y = 0.025
+      grupo.add(tapete)
 
-      const puente = crearCaja(1.9, 0.35, 0.5, materialDetalle)
-      puente.position.set(0, 1.32, 0)
-      grupo.add(puente)
+      const tablero = crearCaja(2.35, 0.1, 1.1, materialDetalle)
+      tablero.position.set(0, 0.88, -0.22)
+      grupo.add(tablero)
 
-      for (const x of [-0.72, 0.72]) {
-        const columna = crearCaja(0.12, 0.72, 0.12, materialDetalle)
-        columna.position.set(x, 0.98, 0)
-        grupo.add(columna)
+      for (const x of [-0.95, 0.95]) {
+        const pata = crearCaja(0.1, 0.84, 0.12, materialEstructura)
+        pata.position.set(x, 0.44, -0.22)
+        grupo.add(pata)
       }
+
+      // Monitores ergonómicos duales a la altura de los ojos
+      for (const x of [-0.46, 0.46]) {
+        const soporte = crearCaja(0.08, 0.24, 0.08, materialEstructura)
+        soporte.position.set(x, 1.05, -0.45)
+        const pantalla = crearCaja(0.76, 0.46, 0.05, materialPantalla)
+        pantalla.position.set(x, 1.24, -0.42)
+        grupo.add(soporte, pantalla)
+      }
+
+      // Silla ergonómica 3D frente al escritorio
+      const baseSilla = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.05, 16), materialEstructura)
+      baseSilla.position.set(0, 0.07, 0.48)
+      const vastago = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 10), materialDetalle)
+      vastago.position.set(0, 0.29, 0.48)
+      const asiento = crearCaja(0.56, 0.08, 0.5, materialDetalle)
+      asiento.position.set(0, 0.52, 0.48)
+      const respaldo = crearCaja(0.52, 0.62, 0.08, materialEstructura)
+      respaldo.position.set(0, 0.86, 0.72)
+      respaldo.rotation.x = 0.12
+      grupo.add(baseSilla, vastago, asiento, respaldo)
       return
     }
 
     if (tipo === 'subestacion') {
-      const gabinete = crearCaja(1.7, 1.75, 1.4, materialEstructura)
-      gabinete.position.y = 0.875
+      // Módulo de Protección Eléctrica + Botiquín de Primeros Auxilios + Extintor + Casco EPP
+      const gabinete = crearCaja(1.65, 1.68, 1.28, materialEstructura)
+      gabinete.position.y = 0.84
       grupo.add(gabinete)
 
-      const materialAislador = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.85 })
-      for (const x of [-0.5, 0, 0.5]) {
-        const aislador = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.42, 12), materialAislador)
-        aislador.position.set(x, 1.98, 0)
+      const materialAislador = new THREE.MeshStandardMaterial({ color: 0xa7f3d0, roughness: 0.28, metalness: 0.75 })
+      for (const x of [-0.46, 0, 0.46]) {
+        const aislador = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.36, 12), materialAislador)
+        aislador.position.set(x, 1.88, 0)
         grupo.add(aislador)
       }
+
+      // Botiquín frontal en el gabinete con cruz luminosa de primeros auxilios
+      const botiquinMat = new THREE.MeshStandardMaterial({ color: 0xe2f8ee, roughness: 0.35, metalness: 0.2 })
+      const botiquin = crearCaja(0.56, 0.48, 0.12, botiquinMat)
+      botiquin.position.set(0, 0.96, 0.68)
+      const cruzH = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.04), materialCruz)
+      cruzH.position.set(0, 0.96, 0.76)
+      const cruzV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.04), materialCruz)
+      cruzV.position.set(0, 0.96, 0.76)
+      grupo.add(botiquin, cruzH, cruzV)
+
+      // Extintor de emergencia junto al gabinete
+      const extintorMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.32, metalness: 0.45 })
+      const cilindro = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.64, 14), extintorMat)
+      cilindro.position.set(1.04, 0.36, 0.36)
+      const valvula = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.12, 10), materialDetalle)
+      valvula.position.set(1.04, 0.72, 0.36)
+      grupo.add(cilindro, valvula)
       return
     }
 
-    const materialRepisa = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.5, metalness: 0.5 })
-    const materialCaja = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75, metalness: 0.1 })
+    // Zona de Almacenamiento Seguro, Estación de Hidratación y Pausa Activa
+    const materialRepisa = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.45, metalness: 0.55 })
+    const materialCaja = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65, metalness: 0.2 })
+    const materialAgua = new THREE.MeshStandardMaterial({
+      color: 0x2dd4bf,
+      emissive: 0x0d9488,
+      emissiveIntensity: 0.45,
+      transparent: true,
+      opacity: 0.78,
+      roughness: 0.18,
+    })
 
     for (const y of [0.25, 0.9, 1.55]) {
-      const repisa = crearCaja(2.3, 0.08, 1.3, materialRepisa)
-      repisa.position.y = y
+      const repisa = crearCaja(2.1, 0.08, 1.15, materialRepisa)
+      repisa.position.set(-0.22, y, -0.1)
       grupo.add(repisa)
     }
 
     const cajas: ReadonlyArray<readonly [number, number, number]> = [
-      [-0.6, 0.55, 0.05],
-      [0.5, 0.55, -0.1],
-      [-0.35, 1.22, 0.08],
-      [0.55, 1.22, 0],
-      [-0.4, 1.87, -0.05],
+      [-0.78, 0.55, -0.08],
+      [0.24, 0.55, -0.15],
+      [-0.55, 1.22, -0.06],
+      [0.3, 1.22, -0.1],
+      [-0.6, 1.87, -0.12],
     ]
     for (const [x, y, z] of cajas) {
-      const caja = crearCaja(0.62, 0.5, 0.66, materialCaja)
+      const caja = crearCaja(0.58, 0.48, 0.62, materialCaja)
       caja.position.set(x, y, z)
       grupo.add(caja)
     }
+
+    // Dispensador de hidratación saludable + colchoneta de pausa activa
+    const baseDispensador = crearCaja(0.42, 0.88, 0.42, materialDetalle)
+    baseDispensador.position.set(1.18, 0.44, 0.2)
+    const garrafon = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.48, 14), materialAgua)
+    garrafon.position.set(1.18, 1.12, 0.2)
+    const tapetePausa = crearCaja(1.15, 0.05, 0.68, materialCruz)
+    tapetePausa.position.set(-0.2, 0.025, 0.92)
+    grupo.add(baseDispensador, garrafon, tapetePausa)
   }
 
   /** Guarda física de ingeniería: paneles y postes esmeralda alrededor de la zona crítica. */
@@ -395,9 +492,13 @@ onMounted(() => {
   const colorNodoSeguro = new THREE.Color(0x065f46)
 
   const reloj = new THREE.Clock()
+  let activoBucle = false
+  let enViewport = true
+  let paginaOculta = false
+  let contextoPerdido = false
 
   const animar = (): void => {
-    frameId = requestAnimationFrame(animar)
+    if (!activoBucle || contextoPerdido) return
     const t = reloj.getElapsedTime()
     const activo = whatIfRef.value
     const factorLerp = reducirMovimiento ? 1 : 0.05
@@ -440,11 +541,40 @@ onMounted(() => {
     if (!reducirMovimiento) luzRelleno.position.x = -7 + puntero.x * 1.5
     lineaMat.opacity = reducirMovimiento ? 0.3 : 0.28 + Math.sin(t * 1.2) * 0.05 + (activo ? 0.1 : 0)
 
+    barreraMat.uniforms.uTime.value = reducirMovimiento ? 0 : t
+    barreraMat.uniforms.uColor.value.lerp(activo ? colorSeguro : colorParticulaBase, 0.06)
+
     controles.update()
     renderer.render(escena, camara)
+
+    if (!activoBucle) return
+    if (softwareGl) {
+      temporizadorSoftware = window.setTimeout(() => {
+        if (activoBucle) frameId = requestAnimationFrame(animar)
+      }, 28)
+    } else {
+      frameId = requestAnimationFrame(animar)
+    }
   }
 
-  animar()
+  const iniciarBucle = (): void => {
+    if (activoBucle || !enViewport || paginaOculta || contextoPerdido) return
+    activoBucle = true
+    frameId = requestAnimationFrame(animar)
+  }
+
+  const pausarBucle = (): void => {
+    activoBucle = false
+    cancelAnimationFrame(frameId)
+    frameId = 0
+    if (temporizadorSoftware) {
+      clearTimeout(temporizadorSoftware)
+      temporizadorSoftware = 0
+    }
+  }
+
+  renderer.render(escena, camara)
+  iniciarBucle()
 
   const redimensionar = () => {
     const nuevoAncho = contenedor.clientWidth || 800
@@ -453,12 +583,54 @@ onMounted(() => {
     camara.updateProjectionMatrix()
     renderer.setSize(nuevoAncho, nuevoAlto)
   }
-  const observador = new ResizeObserver(redimensionar)
-  observador.observe(contenedor)
+  const observador = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(redimensionar) : null
+  observador?.observe(contenedor)
+
+  const observadorInterseccion =
+    typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(
+          (entradas) => {
+            enViewport = Boolean(entradas[0]?.isIntersecting)
+            if (enViewport && !paginaOculta) {
+              iniciarBucle()
+            } else {
+              pausarBucle()
+            }
+          },
+          { threshold: 0.08 },
+        )
+      : null
+  observadorInterseccion?.observe(contenedor)
+
+  const alCambiarVisibilidad = () => {
+    paginaOculta = document.hidden
+    if (paginaOculta) {
+      pausarBucle()
+    } else if (enViewport) {
+      iniciarBucle()
+    }
+  }
+  document.addEventListener('visibilitychange', alCambiarVisibilidad)
+
+  const alPerderContexto = (ev: Event) => {
+    ev.preventDefault()
+    contextoPerdido = true
+    pausarBucle()
+  }
+  const alRestaurarContexto = () => {
+    contextoPerdido = false
+    iniciarBucle()
+  }
+  renderer.domElement.addEventListener('webglcontextlost', alPerderContexto)
+  renderer.domElement.addEventListener('webglcontextrestored', alRestaurarContexto)
 
   onBeforeUnmount(() => {
-    cancelAnimationFrame(frameId)
-    observador.disconnect()
+    pausarBucle()
+    observador?.disconnect()
+    observadorInterseccion?.disconnect()
+    document.removeEventListener('visibilitychange', alCambiarVisibilidad)
+    renderer.domElement.removeEventListener('webglcontextlost', alPerderContexto)
+    renderer.domElement.removeEventListener('webglcontextrestored', alRestaurarContexto)
     mqlMovimiento.removeEventListener('change', onCambioMovimiento)
     contenedor.removeEventListener('pointermove', onPointerMove)
     contenedor.removeEventListener('pointerleave', onPointerLeave)
@@ -490,68 +662,53 @@ onMounted(() => {
   })
 })
 
-const puntaje = formatearPuntaje(props.whatIfActivo ? PUNTAJE_WHAT_IF : PUNTAJE_BASE)
+const puntaje = computed(() => formatearPuntaje(props.whatIfActivo ? PUNTAJE_WHAT_IF : PUNTAJE_BASE))
 const delta = formatearPuntaje(PUNTAJE_WHAT_IF - PUNTAJE_BASE)
 
 </script>
 
 <template>
-  <div v-if="errorWebgl" class="flex h-[380px] w-full flex-col items-center justify-center gap-3 rounded-[12px] border border-borde bg-[#050C08] p-6 text-center sm:h-[440px] lg:h-[470px]">
+  <div v-if="errorWebgl" class="pointer-events-auto flex h-[380px] w-full flex-col items-center justify-center gap-3 bg-transparent border-0 shadow-none p-6 text-center sm:h-[440px] lg:h-[470px]">
     <ShieldCheck aria-hidden class="size-8 text-[#2DD4BF]" />
-    <p class="text-sm font-semibold text-texto">Gemelo digital no disponible</p>
-    <p class="max-w-sm text-xs leading-relaxed text-tenue">
+    <p class="text-sm font-semibold text-texto drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">Gemelo digital no disponible</p>
+    <p class="max-w-sm text-xs leading-relaxed text-tenue drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
       WebGL está deshabilitado en este entorno. La simulación What-If sigue disponible en el módulo GTC-45 con el
       puntaje de Resolución 0312: {{ puntaje }} %.
     </p>
     <button
-      v-if="onWhatIfToggle"
       type="button"
       @click="emit('toggle')"
       :aria-pressed="props.whatIfActivo"
-      class="mt-1 inline-flex h-9 items-center gap-2 rounded-[8px] border border-xbox-borde-fuerte bg-xbox-pod px-3.5 text-xs font-semibold text-texto transition-colors hover:border-riesgo-acento/50"
+      class="mt-1 inline-flex h-9 items-center gap-2 rounded-[8px] border border-xbox-borde-fuerte bg-[#07150D]/75 px-3.5 text-xs font-semibold text-texto transition-colors hover:border-riesgo-acento/50"
     >
       {{ props.whatIfActivo ? 'Desactivar simulación What-If' : 'Activar simulación What-If' }}
     </button>
   </div>
 
-  <div v-else class="relative h-[380px] w-full overflow-hidden rounded-[12px] border border-xbox-borde bg-[#050C08] shadow-[0_30px_70px_-45px_rgba(0,0,0,0.95)] sm:h-[440px] lg:h-[470px]">
+  <div v-else class="pointer-events-auto relative h-[380px] w-full overflow-hidden bg-transparent border-0 shadow-none sm:h-[440px] lg:h-[470px]">
     <div
       ref="contenedorRef"
       role="img"
       aria-label="Gemelo digital 3D holográfico de planta industrial con tres estaciones y simulación What-If"
-      class="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing"
-    />
-
-    <div
-      aria-hidden
-      class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_32%,rgba(10,15,21,0.8)_100%)]"
+      class="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing [mask-image:radial-gradient(ellipse_at_center,black_54%,transparent_96%)]"
     />
 
     <div class="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3.5">
-      <p class="inline-flex items-center gap-1.5 rounded-full border border-xbox-borde/80 bg-[#050C08]/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-tenue backdrop-blur">
-        <span aria-hidden class="size-1.5 rounded-full bg-[#2DD4BF]" />
+      <p class="inline-flex items-center gap-1.5 rounded border border-xbox-borde/80 bg-[#050C08]/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-tenue">
         Gemelo digital · Three.js
       </p>
       <p
         :class="
           props.whatIfActivo
-            ? 'inline-flex items-center gap-1.5 rounded-full border border-[#22C55E]/40 bg-[#22C55E]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#22C55E] backdrop-blur'
-            : 'inline-flex items-center gap-1.5 rounded-full border border-[#EF4444]/40 bg-[#EF4444]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#EF4444] backdrop-blur'
+            ? 'inline-flex items-center gap-1.5 rounded border border-[#22C55E]/45 bg-[#05180E]/75 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#22C55E]'
+            : 'inline-flex items-center gap-1.5 rounded border border-[#EF4444]/45 bg-[#190808]/75 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#EF4444]'
         "
       >
-        <span
-          :aria-hidden="true"
-          :class="
-            props.whatIfActivo
-              ? 'size-1.5 rounded-full bg-[#22C55E]'
-              : 'size-1.5 rounded-full bg-[#EF4444] animate-pulso'
-          "
-        />
         {{ props.whatIfActivo ? 'Nivel IV · Aceptable' : 'Nivel I · Crítico' }}
       </p>
     </div>
 
-    <div class="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 bg-gradient-to-t from-[#050C08] via-[#050C08]/80 to-transparent p-3.5 pt-12">
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 bg-transparent p-3.5 pt-12">
       <button
         type="button"
         @click="emit('toggle')"
@@ -561,11 +718,11 @@ const delta = formatearPuntaje(PUNTAJE_WHAT_IF - PUNTAJE_BASE)
             ? 'Desactivar simulación What-If'
             : 'Activar simulación Control de Ingeniería (What-If)'
         "
-        class="pointer-events-auto inline-flex items-center gap-2.5 rounded-[9px] border px-3 py-2 text-left backdrop-blur transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+        class="pointer-events-auto inline-flex items-center gap-2.5 rounded-[9px] border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
         :class="
           props.whatIfActivo
-            ? 'border-[#22C55E]/45 bg-[#22C55E]/10 hover:bg-[#22C55E]/15'
-            : 'border-xbox-borde-fuerte bg-[#050C08]/85 hover:border-[#2DD4BF]/50'
+            ? 'border-[#22C55E]/45 bg-[#071A10]/94 hover:bg-[#0B2416]'
+            : 'border-xbox-borde-fuerte bg-[#050C08]/94 hover:border-[#2DD4BF]/50'
         "
       >
         <span
@@ -586,7 +743,7 @@ const delta = formatearPuntaje(PUNTAJE_WHAT_IF - PUNTAJE_BASE)
         </span>
       </button>
 
-      <div class="pointer-events-auto flex items-center gap-3 rounded-[9px] border border-xbox-borde bg-[#050C08]/90 px-3 py-2 backdrop-blur">
+      <div class="pointer-events-auto flex items-center gap-3 rounded-[9px] border border-xbox-borde bg-[#050C08]/94 px-3 py-2">
         <div>
           <p class="text-[9px] uppercase tracking-[0.16em] text-apagado">Res. 0312</p>
           <p aria-live="polite" class="tabular text-2xl font-semibold leading-none text-texto">
@@ -596,8 +753,8 @@ const delta = formatearPuntaje(PUNTAJE_WHAT_IF - PUNTAJE_BASE)
         <span
           :class="
             props.whatIfActivo
-              ? 'rounded-full px-2 py-0.5 text-[10px] font-bold bg-[#22C55E]/15 text-[#22C55E]'
-              : 'rounded-full px-2 py-0.5 text-[10px] font-bold bg-[#EF4444]/10 text-[#EF4444]'
+              ? 'rounded px-2 py-0.5 text-[10px] font-bold bg-[#22C55E]/15 text-[#22C55E]'
+              : 'rounded px-2 py-0.5 text-[10px] font-bold bg-[#EF4444]/10 text-[#EF4444]'
           "
         >
           {{ props.whatIfActivo ? `+${delta} pts` : 'Base' }}
@@ -606,12 +763,3 @@ const delta = formatearPuntaje(PUNTAJE_WHAT_IF - PUNTAJE_BASE)
     </div>
   </div>
 </template>
-
-<style scoped>
-/* Pausa automática cuando el canvas sale del viewport o con movimiento reducido */
-@media (prefers-reduced-motion: reduce) {
-  .animate-pulso {
-    animation: none;
-  }
-}
-</style>

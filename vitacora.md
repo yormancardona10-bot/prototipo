@@ -1358,16 +1358,30 @@ Persistencia viva en `CLAVE_ESTADO = sisgesst.estado.v1` sin migraciones externa
 - Se validó que no hay importaciones nuevas de React ni dependencias de backend; todo es Three.js procedural en código TypeScript/WebGL.
 >> **Sección 27 — Integração do WarpCarousel e Botão Portada**
 
-**Sección 27 — Integración de SupernovaOrbitalHero y validación final**
-- Se creó `src/components/three/SupernovaOrbitalHero.vue` con Three.js + Vue 3:
-  - Núcleo de supernova interactiva con esfera emisiva (#A3E635), corona wireframe (IcosahedronGeometry, #2DD4BF) y anillo de onda expansiva (#F59E0B)
-  - 5 estrellas flotantes orbitando como botones alrededor de la supernova, que frenan su órbita al hacer hover/focus y cambian el color de la supernova
-  - Cada estrella emite `emit('navegar', ruta)` hacia: Centro de Mando (/app), Gemelo Digital 3D (/app/gemelo), Matriz GTC-45 (/app/gtc45), Resolución 0312 (/app/autoevaluacion), Informe Ejecutivo (/app/informe)
-  - Proyección en tiempo real vector.project(camera) + transform: translate3d a refs DOM sin re-renders de Vue
-  - Pause automática con IntersectionObserver y document.visibilitychange
-  - .dispose() en onBeforeUnmount para limpieza GPU
-- Se confirmó que `LandingView.vue` importa y usa `<SupernovaOrbitalHero v-if="!error3D" @navegar="entrar" />` en la columna derecha (lg:col-span-6)
-- Se validó `npm run build` — los únicos errores son TS6305 preexistentes (output files no build from source, afectan todo el proyecto), no errores nuevos por estos cambios
-- Se respetó la regla de pila exclusiva: Vue 3, TypeScript, Tailwind CSS v4, Pinia, Three.js, @lucide/vue — cero React, cero fetch/axios/servidores
-- Se confirmó persistencia 100% offline en localStorage (sisgesst.estado.v1, sisgesst.rol.v1)
->> **Fin de la bitácora — Sección 27 completada**
+**Sección 27 — Integración 1:1 de `WarpCarousel` (WebGL2 + B-Spline Mesh 6×7) y Portada**
+- Implementación definitiva de `src/components/three/SupernovaOrbitalHero.vue` con Three.js procedural a 60 FPS:
+  - Núcleo de supernova emisivo (`#A3E635`), halo aditivo, corona wireframe (`IcosahedronGeometry`, `#2DD4BF`), onda expansiva (`#F59E0B`) y campo estelar de partículas.
+  - 5 estrellas-botón orbitales proyectadas en tiempo real (`Vector3.project(camera)` → `translate3d` directo a refs DOM sin re-renders de Vue), con frenado suave en hover/focus y cambio dinámico del color del núcleo.
+  - Pausa automática con `IntersectionObserver` y `document.visibilitychange`, respeto a `prefers-reduced-motion: reduce`, manejo de `webglcontextlost`, respaldo interactivo sin WebGL y limpieza `.dispose()` en `onBeforeUnmount`.
+- Port exacto en Vue 3 de `src/components/ui/WarpCarousel.vue` (motor matemático `poseAt`, curvas Hermite `TK`/`TB`/`SLOPES`, `CW=256`, `CH=320`, `CR=10`, `FOCAL=734.103`, `DRIFT=0.06511`, `REST_PHASE=81.828`, `STEP_FRAMES=110`, `paintMesh` con B-spline 6×7 + micro-dithering, detalles vectoriales `slider`/`ring`/`wave`/`cross`, shader WebGL2 `#version 300 es` con aberración cromática RGB, carga por `Uint8Array` vía `getImageData` + `UNPACK_ALIGNMENT=1` para evitar cuadro negro en Linux/Mesa y fallback automático a Canvas 2D por 32 franjas afines; eliminado `WarpOrbitalCarousel.vue`).
+- Actualización de `src/data/landingDatos.ts` con paletas `mesh` completas de 42 colores (grilla 6×7) para `TARJETAS_MODULOS` (5 tarjetas) y `TARJETAS_ROLES` (4 tarjetas).
+- Reconstrucción widescreen de `src/views/LandingView.vue` integrando ambos `<WarpCarousel>` en `#modulos` y `#roles` sincronizados bidireccionalmente con las tarjetas laterales, botones tácticos y store Pinia, manteniendo `SupernovaOrbitalHero`, `HeroTresD`, escudo `onErrorCaptured` y el comparador interactivo.
+- Navegación de retorno y telemetría offline: botón táctico `Portada` (`tamano="sm"`) corregido en `src/components/layout/BarraTactica.vue`, enlace de retorno en `src/components/layout/Sidebar.vue` sin doble disparo de navegación, redirección `/app/informe` → `/app/autoevaluacion/informe` y telemetría explícita `0 peticiones API` / `Modo Offline Local` + peso real de `localStorage` en `src/components/layout/SddArchitectureDrawer.vue`.
+
+---
+
+## 28. Certificación QA Final y Validación Técnica (02 de diciembre de 2026)
+
+- **Auditoría grep sobre `src/`:**
+  - `0` ocurrencias de `fetch(`, `axios` o `XMLHttpRequest`.
+  - `0` importaciones de `react` o `lucide-vue-next`.
+- **Cobertura Vitest (`src/views/vistas.test.ts` + `src/test/setup.ts`):**
+  - Simulación de `IntersectionObserver` añadida en `src/test/setup.ts`.
+  - Pruebas añadidas para navegación desde `LandingView.vue`, cambio de rol en Pinia (`auditor`), degradación elegante sin WebGL de `SupernovaOrbitalHero.vue` y botón `Portada` en `BarraTactica.vue`.
+- **Resultados reales de validación (todos en verde, 0 errores, sin `git commit` / `git push`):**
+  - `npx vue-tsc --noEmit`: 0 errores.
+  - `npm run lint` (`eslint .`): 0 errores, 0 advertencias.
+  - `npm run test:run`: 8 archivos de prueba aprobados, 73 pruebas aprobadas.
+  - `npm run build` (`vite build`): paquete de producción generado sin errores.
+
+>> **Fin oficial de la bitácora — Certificación QA completada**

@@ -1,13 +1,23 @@
 <script setup lang="ts">
-// Fondo acelerado por GPU mediante CSS puro (0 % de GPU en comparación con WebGL).
-// No usa canvas WebGL ni Three.js: solo degradados, retícula técnica y una luz radial
-// que sigue el cursor mediante --mx / --my (actualizados por requestAnimationFrame
-// sin re-renders de Vue).
+import { useMouseSpotlight } from '@/composables/useMouseSpotlight'
+import Globe from '@/components/ui/Globe.vue'
+
+withDefaults(
+  defineProps<{
+    /** Muestra el globo orbital atmosférico en /app sin competir con otras escenas 3D */
+    conGlobo?: boolean
+  }>(),
+  {
+    conGlobo: false,
+  },
+)
+
+useMouseSpotlight()
 </script>
 
 <template>
   <div
-    class="xbox-fondo-global pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+    class="xbox-fondo-global pointer-events-none fixed inset-0 z-0 overflow-hidden"
     aria-hidden="true"
   >
     <!-- Capa base abisal -->
@@ -16,23 +26,35 @@
     <!-- Degradado radial esmeralda/cian sutil (atmósfera verde profunda) -->
     <div
       class="absolute inset-0"
-      style="background: radial-gradient(circle at 30% 20%, rgba(13, 40, 24, 0.55) 0%, rgba(7, 22, 14, 0.45) 45%, #050C08 100%)"
+      style="background: radial-gradient(circle at 30% 20%, rgba(16, 52, 32, 0.62) 0%, rgba(7, 24, 15, 0.5) 48%, #040906 100%)"
     />
 
     <!-- Retícula técnica fija de 32px -->
     <div
-      class="absolute inset-0 opacity-70"
+      class="absolute inset-0 opacity-85"
       style="background-image:
-        linear-gradient(to right, oklch(0.45 0.14 145 / 0.16) 1px, transparent 1px),
-        linear-gradient(to bottom, oklch(0.45 0.14 145 / 0.16) 1px, transparent 1px);
+        linear-gradient(to right, oklch(0.5 0.15 148 / 0.18) 1px, transparent 1px),
+        linear-gradient(to bottom, oklch(0.5 0.15 148 / 0.18) 1px, transparent 1px);
         background-size: 32px 32px;"
     />
 
     <!-- Aurora sutil -->
-    <div class="aurora-xbox absolute -inset-[20%] opacity-80" />
+    <div class="aurora-xbox absolute -inset-[20%] opacity-90" />
 
     <!-- Línea de escaneo -->
     <div class="linea-escaneo absolute inset-x-0 top-0 h-40" />
+
+    <!-- Horizonte orbital del globo conservado para el dashboard -->
+    <div
+      v-if="conGlobo"
+      class="pointer-events-none absolute inset-x-0 -bottom-[200px] flex select-none justify-center overflow-hidden sm:-bottom-[270px] lg:-bottom-[320px]"
+    >
+      <div
+        class="h-[580px] w-[580px] opacity-45 [mask-image:radial-gradient(ellipse_at_center,black_32%,transparent_74%)] sm:h-[760px] sm:w-[760px] lg:h-[900px] lg:w-[900px]"
+      >
+        <Globe />
+      </div>
+    </div>
 
     <!-- Luz radial que sigue el cursor (--mx / --my) -->
     <div

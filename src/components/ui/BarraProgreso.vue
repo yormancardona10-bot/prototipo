@@ -40,12 +40,19 @@ const color = computed(
         {{ valor === null ? 'Sin datos' : `${valor.toFixed(1).replace('.', ',')} %` }}
       </span>
     </div>
-    <div class="h-1.5 overflow-hidden rounded-full border border-xbox-borde/60 bg-xbox-abisal-2">
+    <div class="relative h-2 overflow-hidden rounded-full border border-xbox-borde/65 bg-xbox-abisal-2/90">
       <div
-        class="h-full rounded-full transition-[width] duration-500 ease-out"
-        :class="cn(color, valor !== null && 'shadow-[0_0_12px_currentColor]')"
+        class="relative h-full overflow-hidden rounded-full transition-[width] duration-600 ease-out"
+        :class="cn(color, valor !== null && 'shadow-[0_0_14px_currentColor]')"
         :style="{ width: `${porcentaje}%` }"
-      />
+      >
+        <span
+          v-if="porcentaje > 0"
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent"
+          style="animation: barra-flujo 2.8s ease-in-out infinite"
+        />
+      </div>
     </div>
   </div>
 </template>

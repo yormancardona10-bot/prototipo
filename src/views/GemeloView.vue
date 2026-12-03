@@ -409,7 +409,7 @@ function eliminarPin(pinId: string): void {
             </template>
           </EncabezadoTarjeta>
           <div class="grid gap-3 p-4 sm:grid-cols-2">
-            <div class="rounded-[9px] border border-xbox-borde bg-xbox-abisal-2 p-3">
+            <div class="rounded-[9px] border border-xbox-borde/40 bg-[#06110B]/35 p-3">
               <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-apagado">Puntaje base actual</p>
               <p class="tabular mt-1 text-2xl font-bold text-texto">{{ formatearPorcentaje(phvaBase.puntaje) }}</p>
               <p class="mt-0.5 text-xs text-tenue">{{ semaforoBase.etiqueta }}</p>
@@ -468,7 +468,7 @@ function eliminarPin(pinId: string): void {
               </EncabezadoTarjeta>
 
               <div v-if="zonaActual && peligroActual" class="space-y-3 p-4">
-                <div class="rounded-[9px] border border-xbox-borde bg-[#0B1910]/92 p-3">
+                <div class="rounded-[9px] border border-xbox-borde/40 bg-[#06110B]/35 p-3">
                   <div class="flex items-start justify-between gap-2">
                     <p class="text-xs font-semibold text-texto">{{ peligroActual.peligro.descripcion }}</p>
                     <Insignia tono="neutro">{{ NOMBRE_CATEGORIA_PELIGRO[peligroActual.peligro.categoria] }}</Insignia>
@@ -525,7 +525,7 @@ function eliminarPin(pinId: string): void {
                   </Insignia>
                 </template>
               </EncabezadoTarjeta>
-              <div class="rounded-[9px] border border-xbox-borde bg-[#0B1910]/92 p-4">
+              <div class="rounded-[9px] border border-xbox-borde/40 bg-[#06110B]/35 p-4">
                 <p class="mt-1 text-[11px] text-tenue">
                   Activa una barrera de la jerarquía GTC-45 para levantar la guarda de seguridad 3D y mitigar el riesgo.
                 </p>
@@ -552,11 +552,12 @@ function eliminarPin(pinId: string): void {
                     type="button"
                     class="text-[11px] font-medium text-riesgo-acento hover:underline"
                     @click="
-                      store.despachar({
-                        tipo: 'simularControl3d',
-                        peligroId: peligroActual.peligro.id,
-                        control: null,
-                      })
+                      peligroActual &&
+                        store.despachar({
+                          tipo: 'simularControl3d',
+                          peligroId: peligroActual.peligro.id,
+                          control: null,
+                        })
                     "
                   >
                     Revertir simulación
@@ -579,7 +580,7 @@ function eliminarPin(pinId: string): void {
               </EncabezadoTarjeta>
 
               <div class="space-y-3 p-4">
-                <form class="space-y-2 rounded-[9px] border border-xbox-borde bg-[#0B1910]/92 p-3" @submit.prevent="guardarPin">
+                <form class="space-y-2 rounded-[9px] border border-xbox-borde/40 bg-[#06110B]/35 p-3" @submit.prevent="guardarPin">
                   <p class="text-[11px] font-semibold text-texto">
                     <template v-if="posicionPendiente">
                       Nuevo pin en {{ DEFINICION_ZONAS[posicionPendiente.zonaId].nombre }} ({{
@@ -623,7 +624,7 @@ function eliminarPin(pinId: string): void {
                     :class="
                       pin.id === pinActivo?.id
                         ? 'border-riesgo-acento/60 bg-riesgo-acento/10'
-                        : 'border-xbox-borde bg-[#0B1910]/70'
+                        : 'border-xbox-borde/40 bg-[#06110B]/35'
                     "
                   >
                     <button type="button" class="min-w-0 flex-1 text-left" @click="enfocarPin(pin)">

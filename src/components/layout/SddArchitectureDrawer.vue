@@ -40,8 +40,12 @@ const bytes = computed(() => {
 })
 
 const telemetria = computed(() => [
-  { etiqueta: 'Modo', valor: store.diagnostico.modo === 'ok' ? 'localStorage' : 'memoria' },
-  { etiqueta: 'Estado', valor: `${(bytes.value / 1024).toFixed(1)} KB` },
+  {
+    etiqueta: 'Operación',
+    valor: store.diagnostico.modo === 'ok' ? 'Modo Offline Local' : 'Modo Memoria Local',
+  },
+  { etiqueta: 'Red', valor: '0 peticiones API' },
+  { etiqueta: 'Almacenamiento', valor: `localStorage · ${(bytes.value / 1024).toFixed(1)} KB` },
   { etiqueta: 'Pines 3D', valor: String(store.estado.pines3d?.length ?? 0) },
   { etiqueta: 'Simulaciones', valor: String(Object.keys(store.estado.simulaciones3d ?? {}).length) },
   { etiqueta: 'Catálogos', valor: String(store.estado.catalogos.length) },

@@ -58,6 +58,10 @@ const rutas: RouteRecordRaw[] = [
         meta: { seccion: 'phva', titulo: 'Informe ejecutivo' },
       },
       {
+        path: 'informe',
+        redirect: '/app/autoevaluacion/informe',
+      },
+      {
         path: 'cronograma',
         name: 'cronograma',
         component: () => import('@/views/CronogramaView.vue'),

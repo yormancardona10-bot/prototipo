@@ -247,8 +247,8 @@ function claseNivel(): string {
               @cambiar="cambiarDimension('nc', $event)"
             />
 
-            <div class="grid grid-cols-2 gap-2 rounded-[10px] border border-xbox-borde bg-xbox-abisal-2/70 p-3">
-              <div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bento-celda p-3">
                 <p class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-apagado">
                   <Ruler aria-hidden class="size-3" />
                   Probabilidad
@@ -259,7 +259,7 @@ function claseNivel(): string {
                   Probabilidad {{ ESCALA_PROBABILIDAD[riesgo.probabilidad].etiqueta.toLowerCase() }}
                 </p>
               </div>
-              <div>
+              <div class="bento-celda p-3">
                 <p class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-apagado">
                   <Target aria-hidden class="size-3" />
                   Nivel de riesgo

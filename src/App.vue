@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
+import { useRoute } from 'vue-router'
 import { Toaster } from 'vue-sonner'
 
-// El fondo WebGL (Three.js) se descarga después del primer pintado:
-// la interfaz es utilizable de inmediato y el canvas aparece con una transición.
+const ruta = useRoute()
+const enDashboard = computed(() => ruta.path.startsWith('/app'))
+const conGloboDashboard = computed(() => enDashboard.value)
+
+// El fondo Cyber-Matrix + Globo se aplica a todas las vistas del dashboard (/app/*)
 const XboxMatrixBackground = defineAsyncComponent(() => import('@/components/XboxMatrixBackground.vue'))
 </script>
 
 <template>
-  <XboxMatrixBackground />
+  <XboxMatrixBackground v-if="enDashboard" :con-globo="conGloboDashboard" />
   <RouterView v-slot="{ Component, route }">
     <Transition name="pagina" mode="out-in">
       <component :is="Component" :key="route.path" />

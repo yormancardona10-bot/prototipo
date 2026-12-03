@@ -1,9 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { mount } from '@vue/test-utils'
-import { createPinia } from 'pinia'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { Component } from 'vue'
+import { useSisgesstStore } from '@/stores/useSisgesstStore'
+import SupernovaOrbitalHero from '@/components/three/SupernovaOrbitalHero.vue'
+import CoinFlipEsculturaHero from '@/components/three/CoinFlipEsculturaHero.vue'
+import BarraTactica from '@/components/layout/BarraTactica.vue'
+import WarpCarousel from '@/components/ui/WarpCarousel.vue'
+import HyperText from '@/components/ui/HyperText.vue'
+import Globe from '@/components/ui/Globe.vue'
+import { TARJETAS_MODULOS } from '@/data/landingDatos'
 import Gtc45View from './Gtc45View.vue'
 import PhvaView from './PhvaView.vue'
 import InformeView from './InformeView.vue'
@@ -27,6 +35,7 @@ function crearRouter() {
       { path: '/app/gtc45', component: Pagina },
       { path: '/app/autoevaluacion', component: Pagina },
       { path: '/app/autoevaluacion/informe', component: Pagina },
+      { path: '/app/informe', redirect: '/app/autoevaluacion/informe' },
       { path: '/app/cronograma', component: Pagina },
       { path: '/app/indicadores', component: Pagina },
       { path: '/app/catalogos', component: Pagina },
@@ -36,13 +45,16 @@ function crearRouter() {
   })
 }
 
-async function montar(componente: Component, ruta = '/app') {
+async function montar(componente: Component, ruta = '/app', props?: Record<string, unknown>) {
+  const pinia = createPinia()
+  setActivePinia(pinia)
   const router = crearRouter()
   await router.push(ruta)
   await router.isReady()
-  return mount(componente, {
+  const wrapper = mount(componente, {
+    props,
     global: {
-      plugins: [createPinia(), router],
+      plugins: [pinia, router],
       stubs: {
         Gtc45Landscape3D: true,
         DigitalTwinPlant3D: true,
@@ -50,24 +62,25 @@ async function montar(componente: Component, ruta = '/app') {
       },
     },
   })
+  return { wrapper, pinia, router }
 }
 
 describe('Vistas de la aplicación', () => {
   it('Panel muestra el centro de mando y el simulador', async () => {
-    const wrapper = await montar(PanelView)
+    const { wrapper } = await montar(PanelView)
     expect(wrapper.text()).toContain('Panel de mando')
     expect(wrapper.text()).toContain('Simular')
   })
 
   it('GTC-45 pinta la matriz y el escenario demo', async () => {
-    const wrapper = await montar(Gtc45View, '/app/gtc45')
+    const { wrapper } = await montar(Gtc45View, '/app/gtc45')
     expect(wrapper.text()).toContain('Simulador de valoración')
     expect(wrapper.text()).toContain('Cargar')
     expect(wrapper.text()).toContain('Nivel II')
   })
 
   it('GTC-45 filtra la matriz con búsqueda y nivel', async () => {
-    const wrapper = await montar(Gtc45View, '/app/gtc45')
+    const { wrapper } = await montar(Gtc45View, '/app/gtc45')
     const filasIniciales = wrapper.findAll('tbody tr').length
     expect(filasIniciales).toBeGreaterThan(1)
 
@@ -87,37 +100,37 @@ describe('Vistas de la aplicación', () => {
   })
 
   it('PHVA muestra la autoevaluación y el radar', async () => {
-    const wrapper = await montar(PhvaView, '/app/autoevaluacion')
+    const { wrapper } = await montar(PhvaView, '/app/autoevaluacion')
     expect(wrapper.text()).toContain('Estándares mínimos por ciclo PHVA')
     expect(wrapper.text()).toContain('Autoevaluación Resolución 0312')
   })
 
   it('Informe presenta el documento imprimible', async () => {
-    const wrapper = await montar(InformeView, '/app/autoevaluacion/informe')
+    const { wrapper } = await montar(InformeView, '/app/autoevaluacion/informe')
     expect(wrapper.text()).toContain('Informe ejecutivo de autoevaluación')
     expect(wrapper.text()).toContain('Resultado global')
   })
 
   it('Cronograma muestra la matriz anual', async () => {
-    const wrapper = await montar(CronogramaView, '/app/cronograma')
+    const { wrapper } = await montar(CronogramaView, '/app/cronograma')
     expect(wrapper.text()).toContain('Plan de trabajo del SG-SST')
     expect(wrapper.text()).toContain('Matriz de programación')
   })
 
   it('Indicadores presenta las gráficas y la tabla', async () => {
-    const wrapper = await montar(IndicadoresView, '/app/indicadores')
+    const { wrapper } = await montar(IndicadoresView, '/app/indicadores')
     expect(wrapper.text()).toContain('Panel de indicadores')
     expect(wrapper.text()).toContain('Evolución mensual')
   })
 
   it('Catálogos pinta el gestor de datos maestros', async () => {
-    const wrapper = await montar(CatalogosView, '/app/catalogos')
+    const { wrapper } = await montar(CatalogosView, '/app/catalogos')
     expect(wrapper.text()).toContain('Catálogos del sistema')
     expect(wrapper.text()).toContain('Estándares')
   })
 
   it('Gemelo digital muestra el HUD y las pestañas del panel lateral', async () => {
-    const wrapper = await montar(GemeloView, '/app/gemelo')
+    const { wrapper } = await montar(GemeloView, '/app/gemelo')
     expect(wrapper.text()).toContain('Gemelo Digital de Planta')
     expect(wrapper.text()).toContain('Riesgo GTC-45')
     expect(wrapper.text()).toContain('Simulador What-If')
@@ -125,13 +138,163 @@ describe('Vistas de la aplicación', () => {
   })
 
   it('Procesos muestra la jerarquía operativa', async () => {
-    const wrapper = await montar(ProcesosView, '/app/procesos')
+    const { wrapper } = await montar(ProcesosView, '/app/procesos')
     expect(wrapper.text()).toContain('Explorador de procesos')
   })
 
-  it('Landing presenta la portada y el comparador', async () => {
-    const wrapper = await montar(LandingView, '/')
+  it('Landing presenta la portada, el comparador y permite navegar a los módulos', async () => {
+    const { wrapper, router } = await montar(LandingView, '/')
     expect(wrapper.text()).toContain('centro de mando')
     expect(wrapper.text()).toContain('Comparador')
+
+    const btnGemelo = wrapper.findAll('button').find((boton) => boton.text().includes('Explorar Gemelo 3D'))
+    expect(btnGemelo).toBeTruthy()
+    await btnGemelo!.trigger('click')
+    await flushPromises()
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe('/app/gemelo')
+    })
+  })
+
+  it('Landing cambia el rol operativo en Pinia y navega hacia /app', async () => {
+    const { wrapper, pinia, router } = await montar(LandingView, '/')
+    const store = useSisgesstStore(pinia)
+
+    const btnAuditor = wrapper.findAll('button').find((boton) => boton.text().includes('Ingresar como Auditor ARL'))
+    expect(btnAuditor).toBeTruthy()
+    await btnAuditor!.trigger('click')
+    await flushPromises()
+
+    expect(store.estado.rol).toBe('auditor')
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe('/app')
+    })
+  })
+
+  it('SupernovaOrbitalHero degrada limpiamente sin WebGL y emite navegación por módulo', async () => {
+    const wrapper = mount(SupernovaOrbitalHero)
+    expect(wrapper.text()).toContain('Núcleo Orbital SISGESST')
+    expect(wrapper.text()).toContain('Informe Ejecutivo')
+
+    const btnInforme = wrapper.findAll('button').find((boton) => boton.text().includes('Informe Ejecutivo'))
+    expect(btnInforme).toBeTruthy()
+    await btnInforme!.trigger('click')
+    expect(wrapper.emitted('navegar')?.[0]).toEqual(['/app/autoevaluacion/informe'])
+  })
+
+  it('BarraTactica muestra el botón Portada y retorna a / al pulsarlo', async () => {
+    const { wrapper, router } = await montar(BarraTactica, '/app/gtc45', {
+      titulo: 'Laboratorio GTC-45',
+      menuAbierto: false,
+      modoPlanta: false,
+    })
+
+    const btnPortada = wrapper.find('button[aria-label="Portada"]')
+    expect(btnPortada.exists()).toBe(true)
+    expect(btnPortada.text()).toContain('Portada')
+
+    await btnPortada.trigger('click')
+    await flushPromises()
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe('/')
+    })
+  })
+
+  it('WarpCarousel responde a teclado, pausa al pasar el cursor y selecciona la tarjeta frontal al hacer clic', async () => {
+    const wrapper = mount(WarpCarousel, {
+      props: {
+        cards: TARJETAS_MODULOS,
+        index: 0,
+        step: 1,
+        autoplay: true,
+        pauseOnHover: true,
+        background: '#040906',
+      },
+    })
+
+    const region = wrapper.find('[role="region"]')
+    expect(region.exists()).toBe(true)
+    expect(region.text()).toContain('Centro de Mando')
+    expect(region.text()).toContain('KPIs por rol')
+
+    await region.trigger('pointerenter')
+    await region.trigger('pointermove', { clientX: 0, clientY: 0 })
+    await region.trigger('pointerdown', { clientX: 0, clientY: 0, button: 0 })
+    await region.trigger('pointerup', { clientX: 0, clientY: 0 })
+    expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({ id: 'mando', route: '/app' })
+
+    await region.trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper.emitted('update:index')?.[0]).toEqual([1])
+
+    await region.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('select')?.[1]?.[0]).toMatchObject({ id: 'mando', route: '/app' })
+  })
+
+  it('Landing sincroniza los botones Anterior/Siguiente de módulos con las tarjetas laterales', async () => {
+    const { wrapper } = await montar(LandingView, '/')
+    const btnSig = wrapper.find('button[aria-label="Siguiente módulo"]')
+    expect(btnSig.exists()).toBe(true)
+
+    await btnSig.trigger('click')
+    await nextTick()
+    expect(wrapper.text()).toContain('Entrar a Gemelo Digital 3D')
+  })
+
+  it('HyperText resuelve el texto descifrado y responde al evento mouseenter', async () => {
+    vi.useFakeTimers()
+    try {
+      const wrapper = mount(HyperText, {
+        props: {
+          text: 'Centro Táctico',
+          duration: 300,
+          animateOnLoad: true,
+          animateOnView: false,
+          uppercase: false,
+        },
+      })
+
+      expect(wrapper.attributes('aria-label')).toBe('Centro Táctico')
+      vi.advanceTimersByTime(600)
+      await nextTick()
+      expect(wrapper.text().replace(/\u00A0/g, ' ')).toContain('Centro')
+
+      await wrapper.trigger('mouseenter')
+      vi.advanceTimersByTime(600)
+      await nextTick()
+      expect(wrapper.text().replace(/\u00A0/g, ' ')).toContain('Táctico')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('Globe se monta sin errores en jsdom sin WebGL y mantiene aislamiento de puntero', () => {
+    const wrapper = mount(Globe)
+    expect(wrapper.attributes('aria-hidden')).toBe('true')
+    expect(wrapper.classes()).toContain('pointer-events-none')
+    expect(wrapper.find('canvas').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('CoinFlipEsculturaHero degrada limpiamente sin WebGL, soporta modoFondo y alterna sus 5 fases', async () => {
+    const wrapper = mount(CoinFlipEsculturaHero)
+    expect(wrapper.text()).toContain('Medallón Res. 0312')
+
+    const btnAscii = wrapper.findAll('button').find((b) => b.text().includes('05 ASCII'))
+    expect(btnAscii).toBeTruthy()
+    await btnAscii!.trigger('click')
+    expect(wrapper.text()).toContain('Matriz de Glifos SST')
+
+    const fondo = mount(CoinFlipEsculturaHero, { props: { modoFondo: true } })
+    expect(fondo.attributes('aria-hidden')).toBe('true')
+    expect(fondo.classes()).toContain('pointer-events-none')
+    expect(fondo.findAll('button')).toHaveLength(0)
+    fondo.unmount()
+
+    const { wrapper: landing } = await montar(LandingView, '/')
+    expect(landing.find('#nucleo-coinflip').exists()).toBe(false)
+    expect(landing.findAll('button').some((b) => b.text().includes('05 ASCII'))).toBe(false)
   })
 })
+
+
+

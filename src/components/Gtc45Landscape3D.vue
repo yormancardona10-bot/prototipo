@@ -7,6 +7,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { NIVELES_DEFICIENCIA, NIVELES_EXPOSICION } from '@/lib/normativa'
 import { calcularRiesgo } from '@/lib/calculos'
+import { crearPisoTecnologico } from '@/components/three/pisoTecnologico'
 
 const props = withDefaults(
   defineProps<{ nd: number; ne: number; nc: number; onSeleccionar?: (nd: number, ne: number) => void }>(),
@@ -90,15 +91,13 @@ onMounted(() => {
   acento.position.set(-4, 4, 4)
   escena.add(acento)
 
-  const baseGeo = new THREE.BoxGeometry(5.2, 0.16, 5.2)
-  const baseMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75, metalness: 0.25 })
-  const base = new THREE.Mesh(baseGeo, baseMat)
-  base.position.y = -0.08
-  escena.add(base)
-
-  const rejilla = new THREE.GridHelper(5.2, 8, 0x1e293b, 0x1e293b)
-  rejilla.position.y = 0.01
-  escena.add(rejilla)
+  const pisoTecnologico = crearPisoTecnologico({
+    ancho: 5.8,
+    profundo: 5.8,
+    pasoCelda: 0.725,
+    radiosMedicion: [1.55, 2.65],
+  })
+  escena.add(pisoTecnologico)
 
   const radarGeo = new THREE.RingGeometry(0.42, 0.56, 32)
   const radarMat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
@@ -185,15 +184,13 @@ onMounted(() => {
     observador.disconnect()
     renderer.domElement.removeEventListener('click', alHacerClic)
     controles.dispose()
-    for (const barra of barras) {
-      barra.mesh.geometry.dispose()
-      barra.mesh.material.dispose()
-    }
+    escena.traverse((obj) => {
+      const mesh = obj as THREE.Mesh
+      mesh.geometry?.dispose()
+      if (Array.isArray(mesh.material)) mesh.material.forEach((m) => m.dispose())
+      else mesh.material?.dispose()
+    })
     barras.length = 0
-    baseGeo.dispose()
-    baseMat.dispose()
-    radarGeo.dispose()
-    radarMat.dispose()
     renderer.dispose()
     if (renderer.domElement.parentNode === nodo) nodo.removeChild(renderer.domElement)
   }
@@ -209,7 +206,7 @@ onBeforeUnmount(() => limpiar?.())
   <div v-else class="relative">
     <div
       ref="contenedor"
-      class="h-[270px] w-full cursor-grab overflow-hidden rounded-[10px] border border-xbox-borde bg-[radial-gradient(circle_at_top,rgba(45,212,191,0.08),rgba(8,13,24,0.96))] active:cursor-grabbing"
+      class="h-[270px] w-full cursor-grab overflow-hidden [mask-image:radial-gradient(ellipse_at_center,black_70%,transparent_99%)] active:cursor-grabbing"
       :aria-label="`Topografía de riesgo 3D GTC-45 con coordenada activa ND ${nd}, NE ${ne}, NC ${nc}`"
       role="img"
     />

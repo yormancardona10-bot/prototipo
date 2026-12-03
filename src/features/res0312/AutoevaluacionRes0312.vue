@@ -133,7 +133,7 @@ const tabla = useTable({
   columns: columnas,
   data: datos,
   state,
-  getRowId: (fila) => fila.estandar.id,
+  getRowId: (fila: FilaEstandar) => fila.estandar.id,
   globalFilterFn: (fila, _columna, valor) => {
     const texto = normalizar(String(valor))
     if (!texto) return true
@@ -165,7 +165,7 @@ function limpiar(): void {
   filtros.value = []
 }
 
-function marcar(estandar: Estandar, evaluacion: EvaluacionEstandar | undefined, estadoNuevo: EstadoEstandar): void {
+function marcar(_estandar: Estandar, evaluacion: EvaluacionEstandar | undefined, estadoNuevo: EstadoEstandar): void {
   if (!evaluacion) return
   store.despachar({ tipo: 'marcarEstandar', evaluacionId: evaluacion.id, estado: estadoNuevo })
 }

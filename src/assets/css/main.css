@@ -72,10 +72,16 @@
   }
 
   html,
-  body,
-  #app {
+  body {
     min-height: 100dvh;
     background-color: var(--color-xbox-abisal);
+    color: var(--color-texto);
+    overflow-x: hidden;
+  }
+
+  #app {
+    min-height: 100dvh;
+    background-color: transparent;
     color: var(--color-texto);
     overflow-x: hidden;
   }
@@ -189,76 +195,32 @@
   }
 
   /* ==========================================================================
-     FLOATING PODS: paneles translúcidos con esquina biselada y borde neón
+     FLOATING HUD: bloques al aire sin cajas oscuras ni bordes contenedores
      ========================================================================== */
 
   .pod {
     position: relative;
     isolation: isolate;
-    background:
-      linear-gradient(155deg, oklch(0.21 0.06 148 / 0.9), oklch(0.145 0.04 148 / 0.82));
-    border: 1px solid oklch(0.6 0.18 148 / 0.24);
-    clip-path: polygon(
-      var(--bisel-pod) 0,
-      100% 0,
-      100% calc(100% - var(--bisel-pod)),
-      calc(100% - var(--bisel-pod)) 100%,
-      0 100%,
-      0 var(--bisel-pod)
-    );
-    box-shadow:
-      inset 0 1px 0 oklch(0.9 0.15 150 / 0.1),
-      inset 0 0 60px oklch(0.4 0.12 150 / 0.05);
-    filter: drop-shadow(0 20px 34px rgb(0 0 0 / 0.42));
-    backdrop-filter: blur(20px) saturate(1.1);
-    transition: border-color 180ms ease, filter 180ms ease, transform 180ms ease;
-  }
-
-  .pod::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      oklch(0.75 0.2 150 / 0.55) 18%,
-      oklch(0.82 0.16 190 / 0.8) 50%,
-      oklch(0.75 0.2 150 / 0.55) 82%,
-      transparent
-    );
-    opacity: 0.7;
-    pointer-events: none;
-  }
-
-  .pod::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      repeating-linear-gradient(
-        0deg,
-        transparent 0 3px,
-        oklch(0.9 0.1 150 / 0.012) 3px 4px
-      );
-    mix-blend-mode: screen;
-    z-index: -1;
+    background: transparent;
+    border: 0;
+    clip-path: none;
+    box-shadow: none;
+    filter: none;
+    backdrop-filter: none;
+    transition: transform 180ms ease;
   }
 
   .pod-interactivo {
-    transition: border-color 180ms ease, filter 180ms ease, transform 180ms ease;
+    transition: transform 180ms ease;
   }
-  .pod-interactivo:hover {
-    border-color: oklch(0.72 0.18 190 / 0.55);
-    filter: drop-shadow(0 0 22px oklch(0.6 0.16 190 / 0.18)) drop-shadow(0 24px 34px rgb(0 0 0 / 0.4));
+  .pod-interactivo:hover,
+  .pod-interactivo:focus-visible {
     transform: translateY(-2px);
   }
 
   .pod-elevado {
-    background:
-      linear-gradient(150deg, oklch(0.26 0.075 148 / 0.94), oklch(0.17 0.05 148 / 0.9));
-    border-color: oklch(0.65 0.19 150 / 0.35);
+    background: transparent;
+    border: 0;
   }
 
   /* ==========================================================================
@@ -285,25 +247,174 @@
     opacity: 1;
   }
 
-  /* Iluminación del borde metálico biselado al acercar el puntero */
-  .pod-interactivo:focus-visible,
-  .pod-interactivo:hover {
-    border-color: oklch(0.72 0.18 190 / 0.55);
-    box-shadow:
-      0 0 22px oklch(0.6 0.16 190 / 0.18),
-      0 24px 34px rgb(0 0 0 / 0.4);
-    transform: translateY(-2px);
+  /* Glow Widget táctico: halo radial por puntero sin cajas pesadas ni backdrop-blur */
+  .kpi-glow {
+    position: relative;
+    overflow: hidden;
+    border-radius: 10px;
+    border: 1px solid oklch(0.45 0.12 150 / 0.34);
+    background: oklch(0.13 0.038 148 / 0.46);
+    --kx: 50%;
+    --ky: 50%;
+    --kpi-glow-color: rgba(45, 212, 191, 0.24);
+    --kpi-border-color: rgba(45, 212, 191, 0.65);
+    transition:
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 180ms ease,
+      box-shadow 220ms ease,
+      background-color 180ms ease;
   }
 
-  /* Cabecera técnica de los pods */
+  .kpi-glow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      240px circle at var(--kx) var(--ky),
+      var(--kpi-glow-color),
+      transparent 72%
+    );
+    opacity: 0.28;
+    transition: opacity 220ms ease;
+  }
+
+  .kpi-glow::after {
+    content: "";
+    position: absolute;
+    inset: 0 10% auto;
+    height: 1.5px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--kpi-border-color), transparent);
+    opacity: 0.7;
+    transition: opacity 200ms ease, inset 220ms ease;
+  }
+
+  .kpi-glow:hover,
+  .kpi-glow:focus-within {
+    transform: translateY(-2px);
+    border-color: var(--kpi-border-color);
+    background: oklch(0.15 0.045 148 / 0.62);
+    box-shadow: 0 10px 28px -12px var(--kpi-glow-color);
+  }
+
+  .kpi-glow:hover::before,
+  .kpi-glow:focus-within::before {
+    opacity: 1;
+  }
+
+  .kpi-glow:hover::after,
+  .kpi-glow:focus-within::after {
+    opacity: 1;
+    inset: 0 4% auto;
+  }
+
+  /* Celda Analytics Bento ligera y translúcida sobre el fondo global */
+  .bento-celda {
+    border-radius: 10px;
+    border: 1px solid oklch(0.42 0.11 148 / 0.3);
+    background: oklch(0.12 0.032 148 / 0.46);
+    transition: border-color 160ms ease, background-color 160ms ease, box-shadow 180ms ease;
+  }
+  .bento-celda:hover {
+    border-color: oklch(0.68 0.15 185 / 0.5);
+    background: oklch(0.14 0.038 148 / 0.6);
+    box-shadow: 0 6px 22px -12px rgba(45, 212, 191, 0.22);
+  }
+
+  /* Botón táctico hidráulico (Water Surge) adaptado a esmeralda / cian SISGESST */
+  .boton-agua {
+    box-shadow:
+      0 0 0 1px rgba(45, 212, 191, 0.2) inset,
+      0 6px 22px -8px rgba(34, 197, 94, 0.45);
+  }
+  .boton-agua-esmeralda {
+    border-color: rgba(34, 197, 94, 0.65);
+    background: linear-gradient(180deg, rgba(8, 34, 19, 0.92), rgba(4, 18, 10, 0.95));
+  }
+  .boton-agua-esmeralda:hover {
+    border-color: #a3e635;
+    box-shadow:
+      0 0 0 1px rgba(163, 230, 53, 0.35) inset,
+      0 0 28px rgba(34, 197, 94, 0.45);
+    transform: translateY(-1px);
+  }
+  .boton-agua-cian {
+    border-color: rgba(45, 212, 191, 0.65);
+    background: linear-gradient(180deg, rgba(6, 30, 28, 0.92), rgba(4, 16, 16, 0.95));
+  }
+  .boton-agua-cian:hover {
+    border-color: #5eead4;
+    box-shadow:
+      0 0 0 1px rgba(94, 234, 212, 0.35) inset,
+      0 0 28px rgba(45, 212, 191, 0.45);
+    transform: translateY(-1px);
+  }
+  .boton-agua-olas {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    transform: translateY(34%);
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .boton-agua:hover .boton-agua-olas,
+  .boton-agua:focus-visible .boton-agua-olas {
+    transform: translateY(8%);
+  }
+  .boton-agua-ola-a,
+  .boton-agua-ola-b {
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 200%;
+    height: 115%;
+  }
+  .boton-agua-esmeralda .boton-agua-ola-a {
+    fill: rgba(34, 197, 94, 0.44);
+    animation: agua-desplazar 4.2s linear infinite;
+  }
+  .boton-agua-esmeralda .boton-agua-ola-b {
+    fill: rgba(45, 212, 191, 0.32);
+    animation: agua-desplazar 6.4s linear infinite reverse;
+  }
+  .boton-agua-cian .boton-agua-ola-a {
+    fill: rgba(45, 212, 191, 0.45);
+    animation: agua-desplazar 4.2s linear infinite;
+  }
+  .boton-agua-cian .boton-agua-ola-b {
+    fill: rgba(34, 197, 94, 0.32);
+    animation: agua-desplazar 6.4s linear infinite reverse;
+  }
+  .boton-agua-destello {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transform: translateX(-135%) skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgba(236, 253, 245, 0.24), transparent);
+    transition: transform 700ms ease;
+  }
+  .boton-agua:hover .boton-agua-destello {
+    transform: translateX(220%) skewX(-20deg);
+  }
+
+  /* Reserva de ancho exacto por palabra durante scramble de HyperText sin duplicar texto en el DOM */
+  .hyper-word-reserva[data-word]::after {
+    content: attr(data-word);
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Cabecera técnica de los bloques flotantes */
   .pod-cabecera {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    border-bottom: 1px solid oklch(0.45 0.12 148 / 0.32);
+    border-bottom: 0;
     padding: 0.7rem 1rem;
-    background: linear-gradient(90deg, oklch(0.25 0.07 148 / 0.5), transparent 70%);
+    background: transparent;
   }
 
   /* ==========================================================================
@@ -348,6 +459,15 @@
     color: transparent;
   }
 
+  .texto-vivo {
+    background: linear-gradient(95deg, #ecfdf5 0%, #7ef7c8 35%, #2dd4bf 65%, #ecfdf5 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: texto-flujo 7s ease-in-out infinite;
+  }
+
   .coordenada {
     font-family: var(--font-mono);
     font-size: 0.625rem;
@@ -376,60 +496,67 @@
       background-color 160ms ease,
       border-color 160ms ease,
       color 160ms ease,
-      box-shadow 160ms ease,
-      transform 160ms ease;
+      box-shadow 180ms ease,
+      transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .boton-base:disabled {
     cursor: not-allowed;
     opacity: 0.45;
   }
+  .boton-base:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
   .boton-base:not(:disabled):active {
-    transform: translateY(1px) scale(0.985);
+    transform: translateY(1px) scale(0.975);
   }
 
   .boton-primario {
-    border-color: oklch(0.78 0.22 150 / 0.7);
+    border-color: oklch(0.78 0.22 150 / 0.78);
     background:
       linear-gradient(180deg, oklch(0.76 0.22 148 / 0.95), oklch(0.62 0.2 148 / 0.95));
     color: #04170b;
     box-shadow:
-      0 0 0 1px oklch(0.85 0.15 150 / 0.25) inset,
-      0 0 26px oklch(0.72 0.25 142 / 0.32);
+      0 0 0 1px oklch(0.85 0.15 150 / 0.28) inset,
+      0 0 26px oklch(0.72 0.25 142 / 0.35);
   }
   .boton-primario:hover {
     box-shadow:
-      0 0 0 1px oklch(0.9 0.15 150 / 0.4) inset,
-      0 0 36px oklch(0.72 0.25 142 / 0.5);
+      0 0 0 1px oklch(0.9 0.15 150 / 0.45) inset,
+      0 0 38px oklch(0.72 0.25 142 / 0.55);
   }
 
   .boton-secundario {
-    border-color: oklch(0.55 0.14 150 / 0.5);
-    background: oklch(0.2 0.05 148 / 0.75);
+    border-color: oklch(0.55 0.14 150 / 0.55);
+    background: oklch(0.18 0.05 148 / 0.78);
     color: var(--color-texto);
+    box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.08) inset;
   }
   .boton-secundario:hover {
-    border-color: oklch(0.75 0.17 190 / 0.6);
-    background: oklch(0.26 0.07 150 / 0.8);
+    border-color: oklch(0.78 0.18 190 / 0.72);
+    background: oklch(0.24 0.07 150 / 0.85);
+    box-shadow:
+      0 0 0 1px rgba(45, 212, 191, 0.22) inset,
+      0 0 22px rgba(45, 212, 191, 0.24);
   }
 
   .boton-ciber {
-    border-color: oklch(0.78 0.18 190 / 0.6);
-    background: oklch(0.78 0.18 190 / 0.13);
+    border-color: oklch(0.78 0.18 190 / 0.65);
+    background: oklch(0.78 0.18 190 / 0.14);
     color: var(--color-riesgo-acento);
   }
   .boton-ciber:hover {
-    background: oklch(0.78 0.18 190 / 0.22);
-    box-shadow: 0 0 26px oklch(0.78 0.18 190 / 0.35);
+    background: oklch(0.78 0.18 190 / 0.24);
+    box-shadow: 0 0 26px oklch(0.78 0.18 190 / 0.38);
   }
 
   .boton-aviso {
-    border-color: oklch(0.75 0.21 75 / 0.6);
-    background: oklch(0.75 0.21 75 / 0.13);
+    border-color: oklch(0.75 0.21 75 / 0.62);
+    background: oklch(0.75 0.21 75 / 0.14);
     color: var(--color-riesgo-medio);
   }
   .boton-aviso:hover {
-    background: oklch(0.75 0.21 75 / 0.22);
-    box-shadow: 0 0 26px oklch(0.75 0.21 75 / 0.32);
+    background: oklch(0.75 0.21 75 / 0.24);
+    box-shadow: 0 0 26px oklch(0.75 0.21 75 / 0.34);
   }
 
   .boton-peligro {
@@ -439,7 +566,7 @@
   }
   .boton-peligro:hover {
     background: oklch(0.62 0.24 28 / 0.24);
-    box-shadow: 0 0 26px oklch(0.62 0.24 28 / 0.4);
+    box-shadow: 0 0 26px oklch(0.62 0.24 28 / 0.42);
   }
 
   .boton-fantasma {
@@ -448,8 +575,8 @@
     color: var(--color-tenue);
   }
   .boton-fantasma:hover {
-    border-color: oklch(0.55 0.12 150 / 0.4);
-    background: oklch(0.3 0.06 150 / 0.35);
+    border-color: oklch(0.55 0.12 150 / 0.45);
+    background: oklch(0.3 0.06 150 / 0.38);
     color: var(--color-texto);
   }
 
@@ -459,7 +586,7 @@
     position: absolute;
     inset: 0;
     transform: translateX(-130%) skewX(-20deg);
-    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.28), transparent);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.24), transparent);
     transition: transform 700ms ease;
     pointer-events: none;
   }
@@ -545,20 +672,20 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--color-apagado);
-    background: oklch(0.16 0.045 148 / 0.7);
-    border-bottom: 1px solid oklch(0.45 0.12 148 / 0.4);
+    background: transparent;
+    border-bottom: 1px solid oklch(0.45 0.12 148 / 0.28);
     padding: 0.55rem 1rem;
     white-space: nowrap;
   }
   .tabla-tactica tbody tr {
-    border-bottom: 1px solid oklch(0.42 0.09 148 / 0.22);
+    border-bottom: 1px solid oklch(0.42 0.09 148 / 0.14);
     transition: background-color 140ms ease;
   }
   .tabla-tactica tbody tr:last-child {
     border-bottom: 0;
   }
   .tabla-tactica tbody tr:hover {
-    background: oklch(0.3 0.07 148 / 0.28);
+    background: oklch(0.3 0.07 148 / 0.18);
   }
   .tabla-tactica td {
     padding: 0.6rem 1rem;
@@ -775,6 +902,34 @@
   }
   100% {
     transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+@keyframes agua-desplazar {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes texto-flujo {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes barra-flujo {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
   }
 }
 

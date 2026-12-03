@@ -20,20 +20,21 @@ defineEmits<{ click: [evento: MouseEvent] }>()
 
 const clases = computed(() =>
   cn(
-    'boton-base',
+    'boton-base boton-brillo group',
     `boton-${props.variante}`,
-    props.variante === 'primario' && 'boton-brillo',
     props.tamano === 'sm' && 'h-8 px-3 text-[11px]',
     props.tamano === 'md' && 'h-10 px-4 text-xs',
     props.tamano === 'lg' && 'h-12 px-6 text-sm',
     props.tamano === 'icono' && 'size-9 p-0 text-xs',
-    props.activo && 'ring-1 ring-riesgo-acento/60',
+    props.activo && 'ring-1 ring-riesgo-acento/75 shadow-[0_0_20px_rgba(45,212,191,0.3)]',
   ),
 )
 </script>
 
 <template>
   <button :type="type" :disabled="disabled" :class="clases" @click="$emit('click', $event)">
-    <slot />
+    <span class="relative z-10 inline-flex items-center gap-2">
+      <slot />
+    </span>
   </button>
 </template>

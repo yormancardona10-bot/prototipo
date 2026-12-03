@@ -1,144 +1,214 @@
-export interface WarpCardDetail {
-  'slider' | 'ring' | 'wave' | 'cross' | 'none'
-}
+import type { WarpCard } from '@/components/ui/WarpCarousel.vue'
 
-export interface WarpCard {
-  id?: string
-  title: string
-  value: string
-  unit?: string
-  footer?: string
-  description?: string
-  route?: string
-  cta?: string
-  rol?: 'coordinador' | 'gerente' | 'auditor'
-  mesh?: string[]
-  numeral?: [string, string]
-  glow?: string
-  detail?: WarpCardDetail
-  accent?: string
-  labels?: string[]
-}
+// Paletas B-spline de 42 colores (grilla 6x7: 6 columnas x 7 filas)
+// calibradas al estilo Classic Xbox Matrix / Cyber-Industrial SST.
+
+const MESH_VERDE_XBOX: string[] = [
+  '#03150b', '#041a0d', '#052212', '#072a16', '#052212', '#03150b',
+  '#041e0f', '#072c17', '#0b3d20', '#0f4c27', '#0a3a1e', '#052110',
+  '#062714', '#0b3c1f', '#155c2e', '#1e783a', '#15592b', '#082d16',
+  '#083118', '#124e26', '#227c38', '#39962b', '#277e35', '#0d3e1e',
+  '#0c3b1b', '#1e6325', '#428e19', '#65a30d', '#498b18', '#175421',
+  '#093115', '#1b5822', '#4c8e18', '#84cc16', '#65a30d', '#1d5e24',
+  '#041b0d', '#0b3419', '#255d1b', '#a3e635', '#4d8f18', '#092c14',
+]
+
+const MESH_CIAN_GEMELO: string[] = [
+  '#021922', '#02202b', '#022836', '#033041', '#022836', '#021a24',
+  '#022330', '#033243', '#054459', '#075269', '#044155', '#022836',
+  '#032d3d', '#06475c', '#0a657b', '#0d8295', '#096378', '#043547',
+  '#04384a', '#095e74', '#0f8c9b', '#14b8a6', '#0e8997', '#06475b',
+  '#054255', '#0b7589', '#14a6a8', '#2dd4bf', '#17a7a6', '#08596c',
+  '#043647', '#0b6d7f', '#1ab1ab', '#5eead4', '#2dd4bf', '#0a6173',
+  '#02212c', '#064557', '#11808c', '#99f6e4', '#1fb5b0', '#043343',
+]
+
+const MESH_AMBAR_GTC45: string[] = [
+  '#1d0c02', '#230f02', '#291202', '#331703', '#291202', '#1e0c02',
+  '#271102', '#381903', '#4c2304', '#5c2b05', '#492104', '#2c1302',
+  '#351803', '#522605', '#763907', '#944908', '#723706', '#3d1c03',
+  '#442004', '#703606', '#a85309', '#d97706', '#a35008', '#522604',
+  '#4e2505', '#874308', '#ca6a08', '#f59e0b', '#c66708', '#612e05',
+  '#3d1c04', '#773b07', '#d97e0a', '#fbbf24', '#f59e0b', '#6d3506',
+  '#230f02', '#4c2405', '#9e5309', '#fde047', '#d98409', '#381903',
+]
+
+const MESH_ESMERALDA_0312: string[] = [
+  '#011c16', '#02231b', '#022c22', '#03362a', '#022c22', '#011e17',
+  '#02271e', '#03392c', '#054f3c', '#066048', '#044b39', '#022d23',
+  '#033327', '#05513d', '#087556', '#0a926a', '#077052', '#033c2e',
+  '#044132', '#076b4f', '#0ba274', '#10b981', '#0c9a6f', '#05503d',
+  '#054d3b', '#0a835f', '#13bd87', '#34d399', '#14b783', '#07644b',
+  '#043f30', '#097857', '#18c68d', '#6ee7b7', '#34d399', '#096d51',
+  '#02271e', '#054c3a', '#11976d', '#a7f3d0', '#24c48f', '#043a2c',
+]
+
+const MESH_COBALTO_INFORME: string[] = [
+  '#02122c', '#021534', '#02183b', '#031e49', '#02183b', '#02132e',
+  '#02183a', '#032350', '#04326e', '#053e85', '#042f68', '#021d44',
+  '#03214b', '#053674', '#0750a1', '#0867c4', '#064d9a', '#03295b',
+  '#032b5e', '#064b94', '#0870cc', '#0284c7', '#0769be', '#043977',
+  '#043570', '#075eac', '#0ea5e9', '#38bdf8', '#0ea5e9', '#054891',
+  '#032a5b', '#06559d', '#22b1f2', '#7dd3fc', '#38bdf8', '#075299',
+  '#02193d', '#043875', '#0b7fc2', '#bae6fd', '#20aae9', '#032859',
+]
+
+const MESH_VIOLETA_LOCAL: string[] = [
+  '#0d0720', '#120a2c', '#180d3a', '#20114b', '#180d3a', '#100826',
+  '#150b33', '#21124c', '#311b6e', '#3e2388', '#2e1967', '#1b0f3f',
+  '#1e1045', '#341d73', '#4d2ba3', '#6037c4', '#4a299b', '#261556',
+  '#271659', '#452791', '#683dd1', '#7c3aed', '#6238c6', '#331d71',
+  '#301b6b', '#5631b3', '#7f54ef', '#a78bfa', '#7c4ee8', '#3f2489',
+  '#251553', '#4b2ba1', '#8d6af5', '#c4b5fd', '#a78bfa', '#482999',
+  '#160c35', '#321c6f', '#6b45cf', '#ddd6fe', '#8f6df4', '#22134d',
+]
 
 export const TARJETAS_MODULOS: WarpCard[] = [
   {
-    id: '1',
-    title: 'CENTRO DE MANDO',
+    id: 'mando',
+    title: 'Centro de\nMando',
     value: '01',
     unit: 'HUB',
-    footer: 'KPIs por rol, alertas y radio de peligro 3D',
+    footer: 'Control unificado',
+    description: 'KPIs por rol, alertas normativas y radio de riesgo en vivo.',
+    cta: 'ABRIR HUB →',
     route: '/app',
-    cta: 'ENTRAR ↗',
-    accent: '#A3E635',
-    glow: '#65A30D',
     detail: 'slider',
-    labels: ['Operativo', 'Crítico']
+    labels: ['Operativo', 'Crítico'],
+    numeral: ['#a3e635', '#ecfccb'],
+    accent: '#a3e635',
+    glow: '#22c55e',
+    mesh: MESH_VERDE_XBOX,
   },
   {
-    id: '2',
-    title: 'GEMELO DIGITAL 3D',
+    id: 'gemelo',
+    title: 'Gemelo\nDigital 3D',
     value: '3D',
     unit: 'LIVE',
-    footer: 'Planta procedural, modo térmico y pines ARL',
+    footer: 'Planta Three.js',
+    description: 'Planta industrial procedural, modo térmico y pines ARL 3D.',
+    cta: 'ABRIR 3D →',
     route: '/app/gemelo',
-    cta: 'EXPLORAR ↗',
-    accent: '#2DD4BF',
-    glow: '#14B8A6',
     detail: 'ring',
-    labels: ['Tecnología', 'Visualización']
+    numeral: ['#2dd4bf', '#ccfbf1'],
+    accent: '#2dd4bf',
+    glow: '#0d9488',
+    mesh: MESH_CIAN_GEMELO,
   },
   {
-    id: '3',
-    title: 'MATRIZ GTC-45',
+    id: 'gtc45',
+    title: 'Matriz\nGTC-45',
     value: '36',
-    unit: 'RIESGOS',
-    footer: 'Cálculo ND·NE·NC y topografía 3D',
+    unit: 'RIES.',
+    footer: 'Niveles I–IV',
+    description: 'Cálculo ND·NE·NC, aceptabilidad y topografía de peligros.',
+    cta: 'VER MATRIZ →',
     route: '/app/gtc45',
-    cta: 'SIMULAR ↗',
-    accent: '#F59E0B',
-    glow: '#D97706',
     detail: 'wave',
-    labels: ['Análisis', 'Topografía']
+    numeral: ['#fde68a', '#f59e0b'],
+    accent: '#fbbf24',
+    glow: '#d97706',
+    mesh: MESH_AMBAR_GTC45,
   },
   {
-    id: '4',
-    title: 'RESOLUCIÓN 0312',
+    id: 'res0312',
+    title: 'Resolución\n0312',
     value: '21',
     unit: 'EST.',
-    footer: 'Ciclo PHVA (25/60/5/10%) e informe imprimible',
+    footer: 'Ciclo PHVA',
+    description: 'Autoevaluación 25/60/5/10 % y plan de mejoramiento anual.',
+    cta: 'EVALUAR →',
     route: '/app/autoevaluacion',
-    cta: 'EVALUAR ↗',
-    accent: '#22C55E',
-    glow: '#059669',
     detail: 'cross',
-    labels: ['PHVA', '100%', 'ARL']
+    labels: ['PHVA', '100', 'ARL'],
+    numeral: ['#6ee7b7', '#ffffff'],
+    accent: '#34d399',
+    glow: '#10b981',
+    mesh: MESH_ESMERALDA_0312,
   },
   {
-    id: '5',
-    title: 'CUMPLIMIENTO PHVA',
+    id: 'informe',
+    title: 'Informe\nEjecutivo',
     value: '65.9',
     unit: '%',
-    footer: 'Autoevaluación normativa y acta ejecutiva PDF',
+    footer: 'Acta PDF lista',
+    description: 'Consolidado normativo oficial listo para imprimir o auditar.',
+    cta: 'VER ACTA →',
     route: '/app/informe',
-    cta: 'VER ACTA ↗',
-    accent: '#2DD4BF',
-    glow: '#14B8A6',
     detail: 'slider',
-    labels: ['Base', 'Meta']
+    labels: ['Base', 'Meta 85%'],
+    numeral: ['#7dd3fc', '#e0f2fe'],
+    accent: '#38bdf8',
+    glow: '#0284c7',
+    mesh: MESH_COBALTO_INFORME,
   },
-  {
-    id: '6',
-    title: 'ARQUITECTURA LOCAL',
-    value: '0',
-    unit: 'HTTP',
-    footer: '100 % Frontend · Persistencia en LocalStorage',
-    route: '/app',
-    cta: 'INICIAR ↗',
-    accent: '#A3E635',
-    glow: '#65A30D',
-    detail: 'ring',
-    labels: ['Local', 'Seguro']
-  }
-];
+]
 
 export const TARJETAS_ROLES: WarpCard[] = [
   {
     id: 'coordinador',
-    title: 'COORDINADOR SST',
+    title: 'Coordinador\nSST',
     value: '36',
-    unit: 'PELIGROS',
-    footer: 'Gestión integral GTC-45, estándares 0312 y simulaciones',
+    unit: 'GTC',
+    footer: 'Gestión integral',
+    description: 'Control completo de peligros GTC-45, estándares 0312 y simulador.',
+    cta: 'ACTIVAR →',
     route: '/app',
-    cta: 'ACTIVAR ROL ↗',
-    accent: '#A3E635',
-    glow: '#65A30D',
+    rol: 'coordinador',
     detail: 'slider',
-    rol: 'coordinador'
+    labels: ['GTC-45', '0312'],
+    numeral: ['#a3e635', '#f7fee7'],
+    accent: '#a3e635',
+    glow: '#22c55e',
+    mesh: MESH_VERDE_XBOX,
   },
   {
     id: 'gerente',
-    title: 'GERENTE DE PLANTA',
+    title: 'Gerente\nde Planta',
     value: '65.9',
     unit: '%',
-    footer: 'Tablero ejecutivo PHVA, presupuesto y exposición crítica',
+    footer: 'Vista ejecutiva',
+    description: 'Tablero PHVA, presupuesto preventivo y zonas de exposición crítica.',
+    cta: 'ACTIVAR →',
     route: '/app',
-    cta: 'ACTIVAR ROL ↗',
-    accent: '#2DD4BF',
-    glow: '#14B8A6',
+    rol: 'gerente',
     detail: 'ring',
-    rol: 'gerente'
+    numeral: ['#2dd4bf', '#f0fdfa'],
+    accent: '#2dd4bf',
+    glow: '#0ea5e9',
+    mesh: MESH_CIAN_GEMELO,
   },
   {
     id: 'auditor',
-    title: 'AUDITOR ARL',
+    title: 'Auditor\nARL',
     value: '21',
     unit: 'EST.',
-    footer: 'Verificación normativa, trazabilidad y acta ejecutiva',
+    footer: 'Inspección ARL',
+    description: 'Verificación normativa, trazabilidad documental y pines 3D.',
+    cta: 'ACTIVAR →',
     route: '/app',
-    cta: 'ACTIVAR ROL ↗',
-    accent: '#22C55E',
-    glow: '#059669',
+    rol: 'auditor',
     detail: 'cross',
-    rol: 'auditor'
-  }
+    labels: ['ARL', 'ACTA', '3D'],
+    numeral: ['#fcd34d', '#fffbeb'],
+    accent: '#f59e0b',
+    glow: '#ea580c',
+    mesh: MESH_AMBAR_GTC45,
+  },
+  {
+    id: 'offline',
+    title: 'Sistema\nOffline',
+    value: '0',
+    unit: 'HTTP',
+    footer: 'LocalStorage 60 FPS',
+    description: 'Ejecución 100 % local en navegador sin latencia ni servidores.',
+    cta: 'ENTRAR →',
+    route: '/app',
+    rol: 'coordinador',
+    detail: 'wave',
+    numeral: ['#c4b5fd', '#ffffff'],
+    accent: '#a78bfa',
+    glow: '#7c3aed',
+    mesh: MESH_VIOLETA_LOCAL,
+  },
 ]

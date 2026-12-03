@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, useRouter } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { Menu, Sun, Volume2, VolumeX, Home } from '@lucide/vue'
 import { navegacionPorRuta } from '@/lib/navegacion'
 import { useSonidoTactico } from '@/composables/useSonidoTactico'
+import { reproducirRespuestaVoz } from '@/lib/sonidoTactico'
 import Boton from '@/components/ui/Boton.vue'
 import CommandPalette from './CommandPalette.vue'
 import BotonRestaurarDemo from './BotonRestaurarDemo.vue'
@@ -26,7 +27,7 @@ const tituloCalculado = computed(() => {
 </script>
 
 <template>
-  <header class="no-imprimir sticky top-0 z-30 border-b border-xbox-borde bg-[#09150E]/92">
+  <header class="no-imprimir sticky top-0 z-30 bg-transparent">
     <div class="flex h-16 items-center gap-2 px-4 sm:px-6">
       <Boton
         variante="fantasma"
@@ -40,20 +41,23 @@ const tituloCalculado = computed(() => {
         <Menu aria-hidden class="size-4" />
       </Boton>
 
-      <div class="min-w-0 flex-1">
-        <p class="etiqueta-seccion hidden xl:block">Centro de mando táctico</p>
-        <p class="truncate text-sm font-semibold text-texto">{{ tituloCalculado }}</p>
-        <!-- Botón Portada visible en sm y acima -->
+      <div class="flex min-w-0 flex-1 items-center gap-3">
+        <div class="min-w-0 flex-1">
+          <p class="etiqueta-seccion hidden xl:block">Centro de mando táctico</p>
+          <p class="truncate text-sm font-semibold text-texto">{{ tituloCalculado }}</p>
+        </div>
+        <!-- Botón Portada visible desde sm -->
         <Boton
           v-if="!menuAbierto"
-          sm:inline
           variante="fantasma"
-          tamano="icono"
-          class="border-[#22C55E]/40 hover:border-[#A3E635] hover:bg-[#132A1C] text-[#E7EEF8]"
+          tamano="sm"
+          class="hidden shrink-0 items-center gap-1.5 border border-[#22C55E]/40 bg-[#0F1E14]/70 text-[#E7EEF8] hover:border-[#A3E635] hover:bg-[#132A1C] sm:inline-flex"
           aria-label="Portada"
+          title="Volver a la portada"
           @click="router.push('/'); reproducirRespuestaVoz('inicio')"
         >
-          <Home aria-hidden class="size-4" /> Portada
+          <Home aria-hidden class="size-3.5" />
+          <span>Portada</span>
         </Boton>
       </div>
 
@@ -62,7 +66,7 @@ const tituloCalculado = computed(() => {
         <SelectorRol />
       </div>
 
-      <div aria-hidden class="mx-2 hidden h-5 w-px bg-xbox-borde md:block" />
+      <div aria-hidden class="mx-1 hidden h-5 w-px md:block" />
 
       <div class="flex items-center gap-1.5">
         <CommandPalette />
@@ -94,7 +98,7 @@ const tituloCalculado = computed(() => {
         <SddArchitectureDrawer />
       </div>
     </div>
-    <div class="border-t border-xbox-borde px-4 py-2 md:hidden">
+    <div class="px-4 py-2 md:hidden">
       <SelectorEmpresa clase="w-full [&_select]:max-w-none" />
     </div>
   </header>

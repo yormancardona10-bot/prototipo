@@ -91,7 +91,7 @@ const tabla = useTable({
   columns: columnas,
   data: datos,
   state,
-  getRowId: (fila) => fila.peligro.id,
+  getRowId: (fila: PeligroValorado) => fila.peligro.id,
   globalFilterFn: (fila, _columna, valor) => {
     const texto = normalizar(String(valor))
     if (!texto) return true

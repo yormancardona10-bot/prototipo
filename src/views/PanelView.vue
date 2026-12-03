@@ -19,6 +19,7 @@ import {
 } from '@lucide/vue'
 import { useSisgesstStore } from '@/stores/useSisgesstStore'
 import EncabezadoPagina from '@/components/ui/EncabezadoPagina.vue'
+import TactileWaterButton from '@/components/ui/TactileWaterButton.vue'
 import TarjetaKpiTactico from '@/components/ui/TarjetaKpiTactico.vue'
 import Tarjeta from '@/components/ui/Tarjeta.vue'
 import EncabezadoTarjeta from '@/components/ui/EncabezadoTarjeta.vue'
@@ -130,22 +131,23 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
           <Insignia tono="seguro">Datos locales · sin red</Insignia>
         </template>
         <template #acciones>
-          <RouterLink to="/app/gemelo" class="boton-base boton-secundario h-9 px-3 text-xs">
-            <Box aria-hidden class="size-3.5" />
+          <RouterLink to="/app/gemelo" class="boton-base boton-secundario boton-brillo h-9 px-3 text-xs">
+            <Box aria-hidden class="size-3.5 text-riesgo-acento" />
             Gemelo Digital 3D
           </RouterLink>
-          <RouterLink to="/app/autoevaluacion/informe" class="boton-base boton-secundario h-9 px-3 text-xs">
-            <ClipboardCheck aria-hidden class="size-3.5" />
+          <RouterLink to="/app/autoevaluacion/informe" class="boton-base boton-secundario boton-brillo h-9 px-3 text-xs">
+            <ClipboardCheck aria-hidden class="size-3.5 text-riesgo-seguro" />
             Ver informe
           </RouterLink>
-          <RouterLink
+          <TactileWaterButton
             v-if="permisos.editarCronograma"
             to="/app/cronograma"
-            class="boton-base boton-primario boton-brillo h-9 px-3 text-xs"
+            tono="esmeralda"
+            class="h-9 px-3.5 text-xs"
           >
             <CalendarRange aria-hidden class="size-3.5" />
             Abrir cronograma
-          </RouterLink>
+          </TactileWaterButton>
         </template>
       </EncabezadoPagina>
 
@@ -160,7 +162,7 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
 
       <div class="flex items-center gap-2">
         <p class="etiqueta-seccion">Indicadores clave</p>
-        <span aria-hidden class="h-px flex-1 bg-xbox-borde/70" />
+        <span aria-hidden class="h-px flex-1 bg-xbox-borde/30" />
       </div>
 
       <section aria-label="Indicadores principales" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -335,7 +337,7 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
 
           <div
             v-if="datos.valorados.length > 0"
-            class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-xbox-borde/70 px-4 py-2.5"
+            class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-xbox-borde/25 px-4 py-2.5"
           >
             <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-apagado">Distribución</p>
             <span v-for="nivel in (['I', 'II', 'III', 'IV'] as const)" :key="nivel" class="flex items-center gap-1.5">
@@ -357,14 +359,14 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
             <template #accion><InsigniasEstado tipo="semaforo" :estado="datos.semaforo" /></template>
           </EncabezadoTarjeta>
           <div class="p-4">
-            <div class="rounded-[10px] border border-xbox-borde/70 bg-xbox-abisal/40 p-3">
+            <div class="border-0 bg-transparent p-2">
               <RadarPhva :fases="datos.phva.porFase" />
             </div>
-            <ul class="mt-4 grid grid-cols-2 gap-2">
+            <ul class="mt-4 grid grid-cols-2 gap-3">
               <li
                 v-for="fase in datos.phva.porFase"
                 :key="fase.fase"
-                class="rounded-[8px] border border-xbox-borde/70 bg-xbox-abisal/40 px-2.5 py-2"
+                class="border-0 bg-transparent px-1 py-1.5"
               >
                 <BarraProgreso :etiqueta="fase.nombre" :valor="fase.puntaje" :tono="tonoFase(fase.puntaje)" />
                 <p class="mt-1 text-[9px] leading-relaxed text-apagado">
@@ -433,15 +435,15 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
               :mostrar-valor="false"
             />
             <dl class="grid grid-cols-3 gap-2 text-center">
-              <div class="rounded-[8px] border border-riesgo-seguro/30 bg-riesgo-seguro/8 px-2 py-2">
+              <div class="border-0 bg-transparent px-2 py-2">
                 <dt class="text-[10px] uppercase tracking-wide text-apagado">Cumple</dt>
                 <dd class="tabular mt-0.5 text-base font-semibold text-riesgo-seguro">{{ datos.resumenLegal.cumple }}</dd>
               </div>
-              <div class="rounded-[8px] border border-riesgo-critico/30 bg-riesgo-critico/8 px-2 py-2">
+              <div class="border-0 bg-transparent px-2 py-2">
                 <dt class="text-[10px] uppercase tracking-wide text-apagado">No cumple</dt>
                 <dd class="tabular mt-0.5 text-base font-semibold text-riesgo-critico">{{ datos.resumenLegal.noCumple }}</dd>
               </div>
-              <div class="rounded-[8px] border border-xbox-borde bg-xbox-abisal-2 px-2 py-2">
+              <div class="border-0 bg-transparent px-2 py-2">
                 <dt class="text-[10px] uppercase tracking-wide text-apagado">No aplica</dt>
                 <dd class="tabular mt-0.5 text-base font-semibold text-tenue">{{ datos.resumenLegal.noAplica }}</dd>
               </div>
@@ -458,12 +460,12 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
 
         <Tarjeta>
           <EncabezadoTarjeta titulo="Accesos rápidos" descripcion="Rutas habilitadas para el rol activo." />
-          <ul class="divide-y divide-xbox-borde/60">
+          <ul class="divide-y divide-xbox-borde/25">
             <li v-for="item in accesos" :key="item.ruta">
               <RouterLink
                 v-if="item.habilitado"
                 :to="item.ruta"
-                class="group flex items-center justify-between gap-2 px-4 py-2.5 text-xs text-tenue transition-colors hover:bg-[#16241C]/60 hover:text-texto"
+                class="group flex items-center justify-between gap-2 px-4 py-2.5 text-xs text-tenue transition-colors hover:bg-[#16241C]/40 hover:text-texto"
               >
                 <span class="flex items-center gap-2">
                   <component :is="item.icono" aria-hidden class="size-3.5 text-apagado transition-colors group-hover:text-riesgo-acento" />
@@ -480,7 +482,7 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
               </span>
             </li>
           </ul>
-          <p v-if="sinRutas || comparativo" class="border-t border-xbox-borde px-4 py-2.5 text-[10px] leading-relaxed text-apagado">
+          <p v-if="sinRutas || comparativo" class="border-t border-xbox-borde/25 px-4 py-2.5 text-[10px] leading-relaxed text-apagado">
             {{
               comparativo
                 ? 'El Gerente de Planta edita solo el cronograma anual.'

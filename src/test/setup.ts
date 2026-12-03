@@ -33,3 +33,16 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
   }
   globalThis.ResizeObserver = ObservadorRedimension as unknown as typeof ResizeObserver
 }
+
+// jsdom no implementa IntersectionObserver; los visores 3D lo usan para pausar fuera de pantalla.
+if (typeof globalThis.IntersectionObserver === 'undefined') {
+  class ObservadorInterseccion {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+    takeRecords(): IntersectionObserverEntry[] {
+      return []
+    }
+  }
+  globalThis.IntersectionObserver = ObservadorInterseccion as unknown as typeof IntersectionObserver
+}

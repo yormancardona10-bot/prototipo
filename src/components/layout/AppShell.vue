@@ -41,7 +41,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+  <div class="relative z-10 min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
     <a
       href="#contenido"
       class="no-imprimir sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded focus:bg-riesgo-acento focus:px-3 focus:py-2 focus:text-xs focus:font-bold focus:text-[#04241f]"
@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
         </div>
       </main>
 
-      <footer class="no-imprimir border-t border-xbox-borde px-4 py-4 text-[10px] leading-relaxed text-apagado sm:px-6 lg:px-8">
+      <footer class="no-imprimir border-t border-xbox-borde/25 px-4 py-4 text-[10px] leading-relaxed text-apagado sm:px-6 lg:px-8">
         SISGESST · Prototipo frontend con datos simulados · Resolución 0312 de 2019 y GTC-45 · Los resultados no
         constituyen una autoevaluación oficial.
       </footer>
