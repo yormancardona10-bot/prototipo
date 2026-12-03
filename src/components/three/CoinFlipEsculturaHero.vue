@@ -398,7 +398,7 @@ onMounted(() => {
   grupoMoneda.add(caraBMesh)
 
   // ---------------------------------------------------------------------------
-  // 2. HOLOGRAMA DE PERFIL WIREFRAME + ESQUINEROS + ARO ÓPTICO
+  // 2. HOLOGRAMA DE PERFIL WIREFRAME + ESQUINEROS + ARO ÓPTICO + OBJETOS SST FLOTANTES
   // ---------------------------------------------------------------------------
   const grupoHud = new THREE.Group()
   grupoMaestro.add(grupoHud)
@@ -424,6 +424,30 @@ onMounted(() => {
   })
   const aroAsciiMesh = new THREE.Mesh(aroAsciiGeo, aroAsciiMat)
   grupoHud.add(aroAsciiMesh)
+
+  // Objetos satélite flotantes adicionales alrededor de la moneda (Cruz de seguridad y escudo SST)
+  const grupoSatellites = new THREE.Group()
+  grupoHud.add(grupoSatellites)
+
+  const matSat = new THREE.MeshStandardMaterial({
+    color: 0x22c55e,
+    emissive: new THREE.Color(0x22c55e),
+    emissiveIntensity: 0.85,
+    roughness: 0.3,
+    metalness: 0.5,
+    wireframe: true,
+  })
+  const cruzSatH = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.11, 0.08), matSat)
+  const cruzSatV = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.35, 0.08), matSat)
+  const cruzGrupo = new THREE.Group()
+  cruzGrupo.add(cruzSatH, cruzSatV)
+  cruzGrupo.position.set(1.95, 0.95, 0.1)
+  grupoSatellites.add(cruzGrupo)
+
+  const satAnilloGeo = new THREE.TorusGeometry(0.22, 0.015, 12, 32)
+  const satAnilloMesh = new THREE.Mesh(satAnilloGeo, matSat)
+  satAnilloMesh.position.set(-1.95, -0.95, -0.1)
+  grupoSatellites.add(satAnilloMesh)
 
   const vertsEsq: number[] = []
   const rE = 1.66
@@ -725,6 +749,8 @@ onMounted(() => {
       luzEsmeralda.position.y = Math.sin(t * 0.65) * 2.2
       campoParticulas.rotation.z = t * 0.09
       campoParticulas.rotation.y = Math.sin(t * 0.3) * 0.2
+      grupoSatellites.rotation.z = t * 0.4
+      grupoSatellites.rotation.y = t * 0.25
     }
 
     haloFondoMat.uniforms.uTime.value = t
