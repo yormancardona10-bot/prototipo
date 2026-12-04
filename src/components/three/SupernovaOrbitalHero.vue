@@ -218,7 +218,7 @@ onMounted(() => {
   camara.position.set(0, 1.15, 9.4)
   camara.lookAt(0, 0, 0)
 
-  // Iluminación reactiva de la supernova
+  // Iluminación equilibrada de la supernova
   escena.add(new THREE.AmbientLight(0xd1fae5, 0.6))
   const luzPrincipal = new THREE.DirectionalLight(0xf8fafc, 1.1)
   luzPrincipal.position.set(5, 8, 6)
@@ -228,7 +228,7 @@ onMounted(() => {
   luzNucleo.position.set(0, 0, 0)
   escena.add(luzNucleo)
 
-  const luzCorona = new THREE.PointLight(0x2dd4bf, 1.4, 14)
+  const luzCorona = new THREE.PointLight(0x2dd4bf, 1.4, 16)
   luzCorona.position.set(-4, 3, 4)
   escena.add(luzCorona)
 
@@ -236,7 +236,7 @@ onMounted(() => {
   const grupoSistema = new THREE.Group()
   escena.add(grupoSistema)
 
-  // 1. Núcleo vital 3D de Bienestar Laboral (corazón protector + cruz luminosa)
+  // 1. Núcleo vital 3D de Bienestar Laboral (esfera + cruz luminosa)
   const nucleoMat = new THREE.MeshStandardMaterial({
     color: 0x091f12,
     emissive: new THREE.Color(COLOR_NUCLEO_BASE),
@@ -252,7 +252,7 @@ onMounted(() => {
   grupoSistema.add(nucleoGrupo)
   const nucleoMesh = nucleoGrupo
 
-  // 2. Halo plasmático translúcido
+  // 2. Halo plasmático externo
   const haloGeo = new THREE.SphereGeometry(1.18, 24, 24)
   const haloMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color(COLOR_NUCLEO_BASE),
@@ -427,7 +427,7 @@ onMounted(() => {
       emissive: colorObj,
       emissiveIntensity: 1.15,
       roughness: 0.25,
-      metalness: 0.35,
+      metalness: 0.3,
     })
     const objetoGrupo = construirObjetoBienestar(cfg.id, objMat)
     pivote.add(objetoGrupo)
@@ -558,7 +558,7 @@ onMounted(() => {
         nodo.esfera.rotation.y += dt * 0.9
       }
       const esHover = estrellaActivaId.value === nodo.config.id
-      nodo.esfera.scale.setScalar(esHover ? 1.48 : 1.05)
+      nodo.esfera.scale.setScalar(esHover ? 1.55 : 1.1)
       nodo.material.emissiveIntensity = esHover ? 2.1 : 1.15
     }
 

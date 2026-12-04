@@ -7,7 +7,9 @@ import type { Component } from 'vue'
 import { useSisgesstStore } from '@/stores/useSisgesstStore'
 import SupernovaOrbitalHero from '@/components/three/SupernovaOrbitalHero.vue'
 import CoinFlipEsculturaHero from '@/components/three/CoinFlipEsculturaHero.vue'
+import DomoGlassHero3D from '@/components/three/DomoGlassHero3D.vue'
 import BarraTactica from '@/components/layout/BarraTactica.vue'
+import ModalDescargaApk from '@/components/layout/ModalDescargaApk.vue'
 import WarpCarousel from '@/components/ui/WarpCarousel.vue'
 import HyperText from '@/components/ui/HyperText.vue'
 import Globe from '@/components/ui/Globe.vue'
@@ -294,7 +296,70 @@ describe('Vistas de la aplicación', () => {
     expect(landing.find('#nucleo-coinflip').exists()).toBe(false)
     expect(landing.findAll('button').some((b) => b.text().includes('05 ASCII'))).toBe(false)
   })
+
+  it('DomoGlassHero3D se monta y degrada limpiamente sin WebGL manteniendo aislamiento de puntero', () => {
+    const wrapper = mount(DomoGlassHero3D)
+    expect(wrapper.attributes('aria-hidden')).toBe('true')
+    expect(wrapper.classes()).toContain('pointer-events-none')
+    expect(wrapper.findAll('button')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('ModalDescargaApk muestra el acceso QR y abre la ficha de descarga móvil de prototipo-app', async () => {
+    const wrapper = mount(ModalDescargaApk, {
+      global: {
+        stubs: {
+          DialogPortal: { template: '<div><slot /></div>' },
+        },
+      },
+    })
+
+    const btnQr = wrapper.find('button[aria-label="Descargar app móvil por QR"]')
+    expect(btnQr.exists()).toBe(true)
+    await btnQr.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('SISGESST Móvil')
+    expect(wrapper.text()).toContain('co.sisgesst.mobile')
+    expect(wrapper.text()).toContain('https://github.com/yormancardona10-bot/prototipo-app/releases/latest')
+
+    const tabRepo = wrapper.findAll('button[role="tab"]').find((b) => b.text().includes('Repo GitHub'))
+    expect(tabRepo).toBeTruthy()
+    await tabRepo!.trigger('click')
+    await nextTick()
+    expect(wrapper.text()).toContain('https://github.com/yormancardona10-bot/prototipo-app')
+  })
+
+  it('Landing unifica módulos y perfiles operativos en una sola sección de carrusel', async () => {
+    const { wrapper } = await montar(LandingView, '/')
+    expect(wrapper.find('#roles').exists()).toBe(false)
+    const modulos = wrapper.find('#modulos')
+    expect(modulos.exists()).toBe(true)
+    expect(modulos.findAll('button[role="tab"], [role="tablist"] button')).toHaveLength(9)
+  })
+
+  it('efectoTextoHover descifra textos estáticos al pasar el mouse y restaura el texto original', async () => {
+    const { instalarEfectoHoverLetras } = await import('@/lib/efectoTextoHover')
+    vi.useFakeTimers()
+    try {
+      const raiz = document.createElement('div')
+      const parrafo = document.createElement('p')
+      parrafo.textContent = 'Panel operativo de seguridad'
+      raiz.appendChild(parrafo)
+      document.body.appendChild(raiz)
+
+      const limpiar = instalarEfectoHoverLetras(raiz)
+      parrafo.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+      vi.advanceTimersByTime(100)
+      expect(parrafo.textContent?.length).toBe('Panel operativo de seguridad'.length)
+
+      vi.advanceTimersByTime(900)
+      expect(parrafo.textContent).toBe('Panel operativo de seguridad')
+
+      limpiar()
+      raiz.remove()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
-
-
-

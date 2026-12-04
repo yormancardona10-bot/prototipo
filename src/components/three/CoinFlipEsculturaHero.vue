@@ -234,7 +234,7 @@ onMounted(() => {
 
   const escena = new THREE.Scene()
   const camara = new THREE.PerspectiveCamera(35, ancho / alto, 0.1, 60)
-  camara.position.set(0, 0, props.modoFondo ? 6.55 : 5.9)
+  camara.position.set(0, 0, props.modoFondo ? 7.9 : 6.45)
   camara.lookAt(0, 0, 0)
 
   const pmremGenerator = new THREE.PMREMGenerator(renderer)
@@ -302,6 +302,7 @@ onMounted(() => {
   escena.add(haloFondoMesh)
 
   const grupoMaestro = new THREE.Group()
+  grupoMaestro.scale.setScalar(props.modoFondo ? 0.68 : 0.88)
   escena.add(grupoMaestro)
 
   // ---------------------------------------------------------------------------
@@ -425,29 +426,236 @@ onMounted(() => {
   const aroAsciiMesh = new THREE.Mesh(aroAsciiGeo, aroAsciiMat)
   grupoHud.add(aroAsciiMesh)
 
-  // Objetos satélite flotantes adicionales alrededor de la moneda (Cruz de seguridad y escudo SST)
-  const grupoSatellites = new THREE.Group()
-  grupoHud.add(grupoSatellites)
+  // ---------------------------------------------------------------------------
+  // 2B. OBJETOS SST SOLIDOS DE ALTA VISIBILIDAD EN ÓRBITA INDEPENDIENTE
+  // ---------------------------------------------------------------------------
+  const grupoObjetosSST = new THREE.Group()
+  escena.add(grupoObjetosSST)
 
-  const matSat = new THREE.MeshStandardMaterial({
-    color: 0x22c55e,
-    emissive: new THREE.Color(0x22c55e),
-    emissiveIntensity: 0.85,
-    roughness: 0.3,
-    metalness: 0.5,
-    wireframe: true,
+  const guiaOrbitalGeo = new THREE.TorusGeometry(1.74, 0.009, 10, 96)
+  const guiaOrbitalMat = new THREE.MeshBasicMaterial({
+    color: 0x2dd4bf,
+    transparent: true,
+    opacity: props.modoFondo ? 0.24 : 0.16,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
   })
-  const cruzSatH = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.11, 0.08), matSat)
-  const cruzSatV = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.35, 0.08), matSat)
-  const cruzGrupo = new THREE.Group()
-  cruzGrupo.add(cruzSatH, cruzSatV)
-  cruzGrupo.position.set(1.95, 0.95, 0.1)
-  grupoSatellites.add(cruzGrupo)
+  const guiaOrbital = new THREE.Mesh(guiaOrbitalGeo, guiaOrbitalMat)
+  guiaOrbital.scale.set(1, 0.84, 1)
+  grupoObjetosSST.add(guiaOrbital)
 
-  const satAnilloGeo = new THREE.TorusGeometry(0.22, 0.015, 12, 32)
-  const satAnilloMesh = new THREE.Mesh(satAnilloGeo, matSat)
-  satAnilloMesh.position.set(-1.95, -0.95, -0.1)
-  grupoSatellites.add(satAnilloMesh)
+  // Materiales PBR con brillo emisivo sutil para destacar objetos SST sobre fondo oscuro
+  const matCascoAmarillo = new THREE.MeshPhysicalMaterial({
+    color: 0xfacc15,
+    emissive: 0x854d0e,
+    emissiveIntensity: 0.42,
+    roughness: 0.22,
+    metalness: 0.18,
+    clearcoat: 0.85,
+  })
+  const matBandaReflectiva = new THREE.MeshStandardMaterial({
+    color: 0xa3e635,
+    emissive: 0x65a30d,
+    emissiveIntensity: 0.65,
+    roughness: 0.28,
+    metalness: 0.35,
+  })
+  const matBotiquinCaja = new THREE.MeshPhysicalMaterial({
+    color: 0xf1f5f9,
+    emissive: 0x1e293b,
+    emissiveIntensity: 0.24,
+    roughness: 0.28,
+    metalness: 0.25,
+    clearcoat: 0.5,
+  })
+  const matCruzVerde = new THREE.MeshStandardMaterial({
+    color: 0x22c55e,
+    emissive: 0x22c55e,
+    emissiveIntensity: 0.85,
+    roughness: 0.25,
+    metalness: 0.2,
+  })
+  const matRojoExtintor = new THREE.MeshPhysicalMaterial({
+    color: 0xef4444,
+    emissive: 0x7f1d1d,
+    emissiveIntensity: 0.48,
+    roughness: 0.22,
+    metalness: 0.32,
+    clearcoat: 0.85,
+  })
+  const matMetalOscuro = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    roughness: 0.38,
+    metalness: 0.82,
+  })
+  const matBronceValvula = new THREE.MeshStandardMaterial({
+    color: 0xf59e0b,
+    emissive: 0x78350f,
+    emissiveIntensity: 0.28,
+    roughness: 0.26,
+    metalness: 0.86,
+  })
+  const matConoNaranja = new THREE.MeshPhysicalMaterial({
+    color: 0xf97316,
+    emissive: 0x9a3412,
+    emissiveIntensity: 0.48,
+    roughness: 0.3,
+    metalness: 0.12,
+    clearcoat: 0.45,
+  })
+  const matBalizaPulsante = new THREE.MeshStandardMaterial({
+    color: 0xfef08a,
+    emissive: 0xf59e0b,
+    emissiveIntensity: 1.25,
+    roughness: 0.15,
+    metalness: 0.1,
+  })
+  const matCianEscudo = new THREE.MeshPhysicalMaterial({
+    color: 0x0f766e,
+    emissive: 0x115e59,
+    emissiveIntensity: 0.42,
+    roughness: 0.24,
+    metalness: 0.72,
+    clearcoat: 0.65,
+  })
+
+  // 1) Casco de Seguridad Industrial
+  const cascoGrupo = new THREE.Group()
+  const domoCasco = new THREE.Mesh(
+    new THREE.SphereGeometry(0.22, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    matCascoAmarillo,
+  )
+  domoCasco.position.y = -0.02
+  const alaCasco = new THREE.Mesh(new THREE.CylinderGeometry(0.232, 0.252, 0.042, 24), matCascoAmarillo)
+  alaCasco.position.y = -0.042
+  const viseraCasco = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.028, 0.15), matCascoAmarillo)
+  viseraCasco.position.set(0, -0.052, 0.21)
+  viseraCasco.rotation.x = 0.18
+  const crestaCasco = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.38), matCascoAmarillo)
+  crestaCasco.position.y = 0.185
+  const cintaCasco = new THREE.Mesh(new THREE.TorusGeometry(0.228, 0.013, 10, 32), matBandaReflectiva)
+  cintaCasco.rotation.x = Math.PI / 2
+  cintaCasco.position.y = -0.02
+  cascoGrupo.add(domoCasco, alaCasco, viseraCasco, crestaCasco, cintaCasco)
+
+  // 2) Botiquín de Primeros Auxilios
+  const botiquinGrupo = new THREE.Group()
+  const cajaBotiquin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.31, 0.15), matBotiquinCaja)
+  const asaBotiquin = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 10, 20, Math.PI), matMetalOscuro)
+  asaBotiquin.position.y = 0.155
+  const brocheIzq = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.042, 0.165), matMetalOscuro)
+  brocheIzq.position.set(-0.11, 0.155, 0)
+  const brocheDer = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.042, 0.165), matMetalOscuro)
+  brocheDer.position.set(0.11, 0.155, 0)
+  const cruzH = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.068, 0.172), matCruzVerde)
+  const cruzV = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.2, 0.172), matCruzVerde)
+  botiquinGrupo.add(cajaBotiquin, asaBotiquin, brocheIzq, brocheDer, cruzH, cruzV)
+
+  // 3) Extintor Industrial Contra Incendios
+  const extintorGrupo = new THREE.Group()
+  const cilindroExt = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.36, 22), matRojoExtintor)
+  cilindroExt.position.y = -0.04
+  const domoExt = new THREE.Mesh(
+    new THREE.SphereGeometry(0.125, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+    matRojoExtintor,
+  )
+  domoExt.position.y = 0.14
+  const baseExt = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.136, 0.045, 22), matMetalOscuro)
+  baseExt.position.y = -0.22
+  const cuelloExt = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.056, 0.07, 16), matBronceValvula)
+  cuelloExt.position.y = 0.275
+  const manijaExt = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.024, 0.036), matMetalOscuro)
+  manijaExt.position.set(-0.04, 0.32, 0)
+  const boquillaExt = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.042, 0.14, 14), matMetalOscuro)
+  boquillaExt.position.set(0.115, 0.265, 0)
+  boquillaExt.rotation.z = -Math.PI / 3
+  const manometroExt = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.032, 16), matBandaReflectiva)
+  manometroExt.rotation.x = Math.PI / 2
+  manometroExt.position.set(0, 0.275, 0.045)
+  extintorGrupo.add(cilindroExt, domoExt, baseExt, cuelloExt, manijaExt, boquillaExt, manometroExt)
+
+  // 4) Cono de Señalización SST + Baliza Luminosa
+  const conoGrupo = new THREE.Group()
+  const baseCono = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.042, 0.36), matMetalOscuro)
+  baseCono.position.y = -0.21
+  const cuerpoCono = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.42, 24), matConoNaranja)
+  cuerpoCono.position.y = 0.02
+  const anilloCono1 = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.104, 0.052, 24), matBotiquinCaja)
+  anilloCono1.position.y = -0.02
+  const anilloCono2 = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.068, 0.046, 24), matBandaReflectiva)
+  anilloCono2.position.y = 0.1
+  const balizaCono = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), matBalizaPulsante)
+  balizaCono.position.y = 0.255
+  conoGrupo.add(baseCono, cuerpoCono, anilloCono1, anilloCono2, balizaCono)
+
+  // 5) Señal Triangular de Prevención GTC-45
+  const trianguloGrupo = new THREE.Group()
+  const formaTri = new THREE.Shape()
+  formaTri.moveTo(0, 0.24)
+  formaTri.lineTo(0.23, -0.17)
+  formaTri.lineTo(-0.23, -0.17)
+  formaTri.closePath()
+  const triGeo = new THREE.ExtrudeGeometry(formaTri, {
+    depth: 0.055,
+    bevelEnabled: true,
+    bevelThickness: 0.018,
+    bevelSize: 0.018,
+    bevelSegments: 2,
+  })
+  triGeo.translate(0, 0, -0.0275)
+  const placaTri = new THREE.Mesh(triGeo, matCascoAmarillo)
+  const barraAdm = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.14, 0.105), matMetalOscuro)
+  barraAdm.position.y = 0.03
+  const puntoAdm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.105), matMetalOscuro)
+  puntoAdm.position.y = -0.095
+  trianguloGrupo.add(placaTri, barraAdm, puntoAdm)
+
+  // 6) Escudo de Protección Normativa Res. 0312
+  const escudoGrupo = new THREE.Group()
+  const formaEscudo = new THREE.Shape()
+  formaEscudo.moveTo(0, 0.25)
+  formaEscudo.lineTo(0.21, 0.17)
+  formaEscudo.lineTo(0.18, -0.06)
+  formaEscudo.quadraticCurveTo(0.12, -0.2, 0, -0.27)
+  formaEscudo.quadraticCurveTo(-0.12, -0.2, -0.18, -0.06)
+  formaEscudo.lineTo(-0.21, 0.17)
+  formaEscudo.closePath()
+  const escudoGeo = new THREE.ExtrudeGeometry(formaEscudo, {
+    depth: 0.06,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.02,
+    bevelSegments: 2,
+  })
+  escudoGeo.translate(0, 0, -0.03)
+  const cuerpoEscudo = new THREE.Mesh(escudoGeo, matCianEscudo)
+  const matBordeCian = new THREE.LineBasicMaterial({
+    color: 0x2dd4bf,
+    transparent: true,
+    opacity: 0.92,
+  })
+  const marcoEscudo = new THREE.LineSegments(new THREE.EdgesGeometry(escudoGeo), matBordeCian)
+  marcoEscudo.scale.set(1.03, 1.03, 1.04)
+  const checkCorto = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.034, 0.115), matBandaReflectiva)
+  checkCorto.position.set(-0.042, -0.02, 0)
+  checkCorto.rotation.z = -0.75
+  const checkLargo = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.034, 0.115), matBandaReflectiva)
+  checkLargo.position.set(0.032, 0.015, 0)
+  checkLargo.rotation.z = 0.72
+  escudoGrupo.add(cuerpoEscudo, marcoEscudo, checkCorto, checkLargo)
+
+  const objetosSSTOrbitando = [
+    { grupo: cascoGrupo, anguloBase: 0.38 },
+    { grupo: botiquinGrupo, anguloBase: 0.38 + (Math.PI * 2) / 6 },
+    { grupo: extintorGrupo, anguloBase: 0.38 + (Math.PI * 4) / 6 },
+    { grupo: conoGrupo, anguloBase: 0.38 + (Math.PI * 6) / 6 },
+    { grupo: trianguloGrupo, anguloBase: 0.38 + (Math.PI * 8) / 6 },
+    { grupo: escudoGrupo, anguloBase: 0.38 + (Math.PI * 10) / 6 },
+  ]
+  for (const item of objetosSSTOrbitando) {
+    item.grupo.scale.setScalar(props.modoFondo ? 0.94 : 0.78)
+    grupoObjetosSST.add(item.grupo)
+  }
 
   const vertsEsq: number[] = []
   const rE = 1.66
@@ -743,14 +951,25 @@ onMounted(() => {
     grupoMaestro.rotation.x = rotXActual
     grupoMaestro.position.y = reducirMovimiento ? 0 : Math.sin(t * 1.35) * 0.05
 
-    // Órbita suave de la luz esmeralda para barrer los relieves metálicos Sobel
+    // Órbita suave de la luz esmeralda y recorrido orbital de los 6 objetos SST
     if (!reducirMovimiento) {
       luzEsmeralda.position.x = Math.cos(t * 0.85) * 2.8
       luzEsmeralda.position.y = Math.sin(t * 0.65) * 2.2
       campoParticulas.rotation.z = t * 0.09
       campoParticulas.rotation.y = Math.sin(t * 0.3) * 0.2
-      grupoSatellites.rotation.z = t * 0.4
-      grupoSatellites.rotation.y = t * 0.25
+      matBalizaPulsante.emissiveIntensity = 1.1 + Math.sin(t * 4.2) * 0.55
+    }
+
+    for (let i = 0; i < objetosSSTOrbitando.length; i++) {
+      const item = objetosSSTOrbitando[i]
+      const ang = item.anguloBase + (reducirMovimiento ? 0 : t * 0.22)
+      item.grupo.position.set(
+        Math.cos(ang) * 1.74,
+        Math.sin(ang) * 1.46 + (reducirMovimiento ? 0 : Math.sin(t * 1.35 + i) * 0.06),
+        Math.sin(ang * 2) * 0.24,
+      )
+      item.grupo.rotation.y = (reducirMovimiento ? 0.45 : t * 0.65) + i * 0.9
+      item.grupo.rotation.z = reducirMovimiento ? 0 : Math.sin(t * 1.05 + i) * 0.09
     }
 
     haloFondoMat.uniforms.uTime.value = t

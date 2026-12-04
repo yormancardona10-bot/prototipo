@@ -1276,25 +1276,45 @@ watch(
   ([cur, rCount]) => {
     const prev = lastIndex
     lastIndex = cur
-    if (prev === cur) return
-    let delta = cur - prev
-    if (controlled.value && Math.abs(delta) > rCount / 2) {
-      delta -= Math.sign(delta) * rCount
-    }
+    if (live.mode === 'drag') return
+    const targetMod = mod(cur, rCount)
     const now = performance.now() / 1000
     const fromAuto = live.autoPending
     live.autoPending = false
+
+    const toModActual = mod(Math.round(live.to - DRIFT), rCount)
+    if (live.mode === 'spring' && toModActual === targetMod) {
+      if (!fromAuto) live.nextAuto = now + gap.value
+      handles.kick()
+      return
+    }
+    if (prev === cur && toModActual === targetMod && live.mode !== 'rest') return
+    if (prev === cur && mod(Math.round(live.P - DRIFT), rCount) === targetMod && live.mode === 'rest') return
+
+    const anchor =
+      live.mode === 'spin' || live.mode === 'spring'
+        ? Math.round(live.to - DRIFT)
+        : Math.round(live.P - DRIFT)
+    const anchorMod = mod(anchor, rCount)
+    let delta = targetMod - anchorMod
+    if (Math.abs(delta) > rCount / 2) {
+      delta -= Math.sign(delta) * rCount
+    }
+    let targetInt = anchor + delta
+    const ajuste = mod(targetMod - targetInt, rCount)
+    targetInt += ajuste > rCount / 2 ? ajuste - rCount : ajuste
+
     if (reduced.value) {
       live.fadeFrom = live.P
-      live.P = Math.round(live.P) + delta
+      live.P = targetInt
+      live.to = targetInt + DRIFT
       live.mode = 'fade'
       live.fadeT0 = now
-    } else if (live.mode !== 'spring') {
-      const base = Math.round(live.P - DRIFT) + delta
+    } else {
       live.from = live.P
-      live.to = base + DRIFT
+      live.to = targetInt + DRIFT
       live.t0 = now
-      live.n = fromAuto ? gap.value * 30 : STEP_FRAMES
+      live.n = fromAuto ? Math.min(STEP_FRAMES, Math.max(54, Math.round(gap.value * 20))) : STEP_FRAMES
       live.mode = 'spin'
     }
     if (!fromAuto) live.nextAuto = now + gap.value
@@ -1640,20 +1660,26 @@ function activarPausaHover() {
   if (live.mode === 'spin') {
     const progress = spinN((now - live.t0) * 30, live.n)
     if (progress < 0.85) {
-      const target = Math.round(live.P - DRIFT) + DRIFT
-      const next = lastIndex + (target - Math.round(live.from - DRIFT))
-      live.to = target
+      const snapped = Math.round(live.P - DRIFT)
+      live.to = snapped + DRIFT
       live.mode = 'spring'
       live.lastT = now
-      if (next !== lastIndex) {
-        lastIndex = next
-        emit('update:index', mod(next, realCount.value))
-        if (!controlled.value) inner.value = next
+      const nextMod = mod(snapped, realCount.value)
+      if (nextMod !== mod(lastIndex, realCount.value)) {
+        lastIndex = nextMod
+        emit('update:index', nextMod)
+        if (!controlled.value) inner.value = nextMod
       }
       handles.kick()
     } else {
       live.P = live.to
       live.mode = 'rest'
+      const settledMod = mod(Math.round(live.to - DRIFT), realCount.value)
+      if (settledMod !== mod(lastIndex, realCount.value)) {
+        lastIndex = settledMod
+        emit('update:index', settledMod)
+        if (!controlled.value) inner.value = settledMod
+      }
       handles.draw()
     }
   }
@@ -1709,6 +1735,12 @@ function onPointerMove(e: PointerEvent) {
   live.P = P
   live.lastT = now
   if (Math.abs(e.clientX - live.downX) > 5) live.moved = true
+  const dragMod = mod(Math.round(live.P - DRIFT), realCount.value)
+  if (dragMod !== mod(lastIndex, realCount.value)) {
+    lastIndex = dragMod
+    emit('update:index', dragMod)
+    if (!controlled.value) inner.value = dragMod
+  }
   handles.draw()
 }
 
@@ -1734,16 +1766,15 @@ function onPointerUp(e: PointerEvent) {
     return
   }
   if (now - live.lastT > 0.08) live.v = 0
-  const target = Math.round(live.P + live.v * 0.16)
-  const from = Math.round(live.dragP - DRIFT)
-  live.to = target
+  const snapped = Math.round(live.P + live.v * 0.16 - DRIFT)
+  live.to = snapped + DRIFT
   live.mode = 'spring'
   live.lastT = now
-  const next = lastIndex + (target - from)
-  if (next !== lastIndex) {
-    lastIndex = next
-    emit('update:index', mod(next, realCount.value))
-    if (!controlled.value) inner.value = next
+  const nextMod = mod(snapped, realCount.value)
+  if (nextMod !== mod(lastIndex, realCount.value)) {
+    lastIndex = nextMod
+    emit('update:index', nextMod)
+    if (!controlled.value) inner.value = nextMod
   }
   handles.kick()
 }

@@ -12,6 +12,7 @@ import SddArchitectureDrawer from './SddArchitectureDrawer.vue'
 import SelectorEmpresa from './SelectorEmpresa.vue'
 import SelectorRol from './SelectorRol.vue'
 import VozTactica from './VozTactica.vue'
+import ModalDescargaApk from './ModalDescargaApk.vue'
 
 const props = defineProps<{ titulo: string; menuAbierto: boolean; modoPlanta: boolean }>()
 const emit = defineEmits<{ abrirMenu: []; alternarModoPlanta: [] }>()
@@ -43,7 +44,7 @@ const tituloCalculado = computed(() => {
 
       <div class="flex min-w-0 flex-1 items-center gap-3">
         <div class="min-w-0 flex-1">
-          <p class="etiqueta-seccion hidden xl:block">Centro de mando táctico</p>
+          <p class="etiqueta-seccion hidden truncate xl:block">Centro de mando táctico</p>
           <p class="truncate text-sm font-semibold text-texto">{{ tituloCalculado }}</p>
         </div>
         <!-- Botón Portada visible desde sm -->
@@ -94,6 +95,7 @@ const tituloCalculado = computed(() => {
           <Volume2 v-else aria-hidden class="size-4 text-riesgo-acento" />
         </Boton>
         <VozTactica />
+        <ModalDescargaApk compacto />
         <BotonRestaurarDemo />
         <SddArchitectureDrawer />
       </div>

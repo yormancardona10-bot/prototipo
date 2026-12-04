@@ -205,6 +205,7 @@ onBeforeUnmount(() => {
   <component
     :is="as"
     ref="raizRef"
+    data-hypertext="true"
     :aria-label="text"
     :class="cn('inline-flex flex-wrap items-baseline cursor-default select-text', wrapperClass)"
     @mouseenter="triggerAnimation"

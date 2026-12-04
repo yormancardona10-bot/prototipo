@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import { computed, onErrorCaptured, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue'
 import { useSisgesstStore } from '@/stores/useSisgesstStore'
 import { useMouseSpotlight } from '@/composables/useMouseSpotlight'
 import { useNavegacionConTransicion } from '@/composables/useNavegacionConTransicion'
 import { reproducirRespuestaVoz } from '@/lib/sonidoTactico'
-import { TARJETAS_MODULOS, TARJETAS_ROLES } from '@/data/landingDatos'
+import { TARJETAS_UNIFICADAS } from '@/data/landingDatos'
 import SupernovaOrbitalHero from '@/components/three/SupernovaOrbitalHero.vue'
-import CoinFlipEsculturaHero from '@/components/three/CoinFlipEsculturaHero.vue'
+import DomoGlassHero3D from '@/components/three/DomoGlassHero3D.vue'
 import HeroTresD from '@/components/hero/HeroTresD.vue'
 import WarpCarousel, { type WarpCard } from '@/components/ui/WarpCarousel.vue'
 import HyperText from '@/components/ui/HyperText.vue'
 import TactileWaterButton from '@/components/ui/TactileWaterButton.vue'
 import XboxTacticalButton from '@/components/XboxTacticalButton.vue'
+import ModalDescargaApk from '@/components/layout/ModalDescargaApk.vue'
 import {
   Activity,
   ArrowLeft,
@@ -25,38 +26,86 @@ import {
   WifiOff,
 } from '@lucide/vue'
 
+type SeccionLanding = 'modulos' | 'gemelo-demo' | 'comparador'
+
+const ENLACES_NAV: ReadonlyArray<{ id: SeccionLanding; etiqueta: string }> = [
+  { id: 'modulos', etiqueta: 'Módulos y Roles' },
+  { id: 'gemelo-demo', etiqueta: 'Gemelo 3D' },
+  { id: 'comparador', etiqueta: 'Comparador' },
+]
+
 const store = useSisgesstStore()
 const navegarConTransicion = useNavegacionConTransicion()
 useMouseSpotlight()
 
 const pestanaComparador = ref<'caos' | 'mando'>('mando')
 const whatIfHero = ref(false)
-const indiceModulo = ref(0)
-const indiceRol = ref(0)
+const indiceTarjeta = ref(0)
+const seccionActiva = ref<SeccionLanding>('modulos')
 const error3D = ref(false)
+const modulosRef = ref<HTMLElement | null>(null)
+const modulosVisibles = ref(false)
+let observadorSecciones: IntersectionObserver | null = null
+let observadorAparicion: IntersectionObserver | null = null
 
 onErrorCaptured(() => {
   error3D.value = true
   return false
 })
 
-const moduloActivo = computed(
-  () => TARJETAS_MODULOS[indiceModulo.value] ?? TARJETAS_MODULOS[0],
-)
-const tituloModuloActivo = computed(() => moduloActivo.value.title.replace(/\n/g, ' '))
+onMounted(() => {
+  if (typeof IntersectionObserver === 'undefined') {
+    modulosVisibles.value = true
+    return
+  }
 
-const rolTarjetaActiva = computed(
-  () => TARJETAS_ROLES[indiceRol.value] ?? TARJETAS_ROLES[0],
-)
-const tituloRolActivo = computed(() => rolTarjetaActiva.value.title.replace(/\n/g, ' '))
+  const reducido = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  if (reducido) {
+    modulosVisibles.value = true
+  } else if (modulosRef.value) {
+    observadorAparicion = new IntersectionObserver(
+      (entradas) => {
+        const entrada = entradas[0]
+        if (!entrada) return
+        modulosVisibles.value = entrada.isIntersecting
+      },
+      { threshold: 0.14, rootMargin: '0px 0px -6% 0px' },
+    )
+    observadorAparicion.observe(modulosRef.value)
+  }
 
-watch(indiceModulo, (nuevo, anterior) => {
-  if (nuevo !== anterior) {
-    reproducirRespuestaVoz('inicio')
+  observadorSecciones = new IntersectionObserver(
+    (entradas) => {
+      for (const entrada of entradas) {
+        if (entrada.isIntersecting) {
+          const id = entrada.target.id as SeccionLanding
+          if (ENLACES_NAV.some((item) => item.id === id)) {
+            seccionActiva.value = id
+          }
+        }
+      }
+    },
+    { rootMargin: '-30% 0px -45% 0px', threshold: 0.05 },
+  )
+  for (const enlace of ENLACES_NAV) {
+    const el = document.getElementById(enlace.id)
+    if (el) observadorSecciones.observe(el)
   }
 })
 
-watch(indiceRol, (nuevo, anterior) => {
+onBeforeUnmount(() => {
+  observadorSecciones?.disconnect()
+  observadorSecciones = null
+  observadorAparicion?.disconnect()
+  observadorAparicion = null
+})
+
+const tarjetaActiva = computed(
+  () => TARJETAS_UNIFICADAS[indiceTarjeta.value] ?? TARJETAS_UNIFICADAS[0],
+)
+const tituloTarjetaActiva = computed(() => tarjetaActiva.value.title.replace(/\n/g, ' '))
+
+watch(indiceTarjeta, (nuevo, anterior) => {
   if (nuevo !== anterior) {
     reproducirRespuestaVoz('inicio')
   }
@@ -67,36 +116,41 @@ function entrar(ruta: string): void {
   void navegarConTransicion(ruta)
 }
 
-function alSeleccionarModulo(card: WarpCard): void {
-  if (!card.route) return
-  entrar(card.route)
-}
-
-function pasoModulo(delta: number): void {
-  const total = TARJETAS_MODULOS.length
-  if (total <= 0) return
-  indiceModulo.value = (((indiceModulo.value + delta) % total) + total) % total
-}
-
 function activarRol(rol: 'coordinador' | 'gerente' | 'auditor'): void {
   store.despachar({ tipo: 'cambiarRol', rol })
   reproducirRespuestaVoz('exito')
   void navegarConTransicion('/app')
 }
 
-function alSeleccionarRol(card: WarpCard): void {
-  activarRol(card.rol ?? 'coordinador')
+function alSeleccionarTarjeta(card: WarpCard, indiceForzado?: number): void {
+  if (typeof indiceForzado === 'number') {
+    indiceTarjeta.value = indiceForzado
+  } else {
+    const idx = TARJETAS_UNIFICADAS.findIndex((item) => item.id === card.id)
+    if (idx >= 0) indiceTarjeta.value = idx
+  }
+  if (card.rol) {
+    activarRol(card.rol)
+    return
+  }
+  if (!card.route) return
+  entrar(card.route)
 }
 
-function pasoRol(delta: number): void {
-  const total = TARJETAS_ROLES.length
+function pasoTarjeta(delta: number): void {
+  const total = TARJETAS_UNIFICADAS.length
   if (total <= 0) return
-  indiceRol.value = (((indiceRol.value + delta) % total) + total) % total
+  indiceTarjeta.value = (((indiceTarjeta.value + delta) % total) + total) % total
 }
 
-function irASeccion(id: string): void {
+function irASeccion(id: SeccionLanding): void {
+  seccionActiva.value = id
+  reproducirRespuestaVoz('inicio')
   const elemento = document.getElementById(id)
   if (!elemento) return
+  if (id === 'modulos') {
+    modulosVisibles.value = true
+  }
   const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   elemento.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' })
 }
@@ -110,16 +164,20 @@ function irASeccion(id: string): void {
       aria-hidden="true"
     />
 
-    <!-- Escultura cinética Coin-Flip 3D centrada estrictamente en el fondo -->
+    <!-- Domo cristalino 3D panorámico en el fondo con telemetría SST y anillos orbitales -->
     <div
       class="pointer-events-none fixed inset-0 z-0 flex select-none items-center justify-center overflow-hidden"
       aria-hidden="true"
     >
       <div
-        class="h-[620px] w-[620px] opacity-70 [mask-image:radial-gradient(ellipse_at_center,black_48%,transparent_82%)] sm:h-[800px] sm:w-[800px] lg:h-[960px] lg:w-[960px]"
+        class="h-full w-full opacity-85 [mask-image:radial-gradient(ellipse_90%_84%_at_50%_50%,black_52%,transparent_96%)]"
       >
-        <CoinFlipEsculturaHero v-if="!error3D" :modo-fondo="true" />
+        <DomoGlassHero3D v-if="!error3D" />
       </div>
+      <div
+        class="pointer-events-none absolute inset-0"
+        style="background: radial-gradient(ellipse 46% 62% at 22% 48%, rgba(2, 5, 3, 0.56) 0%, rgba(2, 5, 3, 0.18) 65%, transparent 100%)"
+      />
     </div>
 
     <header class="pointer-events-none sticky top-0 z-30 border-0 bg-transparent">
@@ -143,31 +201,41 @@ function irASeccion(id: string): void {
           </div>
         </div>
 
-        <nav aria-label="Secciones de portada" class="pointer-events-auto hidden items-center gap-7 text-sm text-[#9FB3C8] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] md:flex">
-          <button type="button" class="transition hover:text-[#A3E635]" @click="irASeccion('modulos')">
-            Módulos
-          </button>
-          <button type="button" class="transition hover:text-[#A3E635]" @click="irASeccion('gemelo-demo')">
-            Gemelo 3D
-          </button>
-          <button type="button" class="transition hover:text-[#A3E635]" @click="irASeccion('roles')">
-            Roles Operativos
-          </button>
-          <button type="button" class="transition hover:text-[#A3E635]" @click="irASeccion('comparador')">
-            Comparador
+        <nav aria-label="Secciones de portada" class="pointer-events-auto hidden items-center gap-2 text-xs text-[#9FB3C8] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] md:flex sm:text-sm">
+          <button
+            v-for="enlace in ENLACES_NAV"
+            :key="enlace.id"
+            type="button"
+            class="boton-base boton-brillo boton-fantasma group relative px-3 py-1.5 font-semibold"
+            :class="
+              seccionActiva === enlace.id
+                ? 'border-[#A3E635]/50 bg-[#0F2418]/75 text-[#A3E635] shadow-[0_0_18px_rgba(163,230,53,0.2)]'
+                : 'text-[#9FB3C8] hover:border-[#22C55E]/40 hover:bg-[#0B1B12]/65 hover:text-white'
+            "
+            @click="irASeccion(enlace.id)"
+          >
+            <span class="relative z-10">{{ enlace.etiqueta }}</span>
+            <span
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-x-2.5 bottom-0.5 h-[2px] origin-center rounded-full bg-gradient-to-r from-[#22C55E] via-[#A3E635] to-[#2DD4BF] transition-all duration-300"
+              :class="seccionActiva === enlace.id ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-80'"
+            />
           </button>
         </nav>
 
-        <XboxTacticalButton class="pointer-events-auto px-4 py-2 text-xs sm:text-sm" @click="entrar('/app')">
-          Ir al Dashboard
-          <ArrowRight class="h-4 w-4" aria-hidden="true" />
-        </XboxTacticalButton>
+        <div class="pointer-events-auto flex items-center gap-2.5">
+          <ModalDescargaApk />
+          <XboxTacticalButton class="px-4 py-2 text-xs sm:text-sm" @click="entrar('/app')">
+            Ir al Dashboard
+            <ArrowRight class="h-4 w-4" aria-hidden="true" />
+          </XboxTacticalButton>
+        </div>
       </div>
     </header>
 
-    <main class="pointer-events-none relative z-10 mx-auto w-full max-w-[1400px] space-y-24 px-6 py-10 sm:px-10 sm:py-14 lg:px-14">
+    <main class="pointer-events-none relative z-10 mx-auto w-full max-w-[1400px] space-y-28 px-6 py-10 sm:px-10 sm:py-14 lg:px-14">
       <!-- Hero de 2 columnas con Núcleo Orbital Supernova 3D -->
-      <section class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+      <section class="grid grid-cols-1 items-center gap-10 lg:min-h-[calc(100dvh-6rem)] lg:grid-cols-12 lg:gap-12">
         <div class="pointer-events-none space-y-6 lg:col-span-6">
           <div class="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-[#22C55E]/40 bg-[#0B1710]/60 px-3 py-1 text-[11px] font-medium tracking-[0.14em] text-[#A3E635] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
             <Sparkles class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -178,7 +246,7 @@ function irASeccion(id: string): void {
             />
           </div>
 
-          <h1 class="text-4xl font-bold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:text-5xl lg:text-6xl">
+          <h1 class="pointer-events-auto text-4xl font-bold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:text-5xl lg:text-6xl">
             <HyperText
               text="Gestión de Seguridad y Salud en el Trabajo"
               :duration="900"
@@ -194,7 +262,7 @@ function irASeccion(id: string): void {
             />
           </h1>
 
-          <p class="max-w-2xl text-base leading-relaxed text-[#9FB3C8] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:text-lg">
+          <p class="pointer-events-auto max-w-2xl text-base leading-relaxed text-[#9FB3C8] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:text-lg">
             Opera tu centro de mando táctico para evaluar estándares mínimos de la Resolución 0312 de 2019, matriz de
             peligros GTC-45 y gemelo digital industrial 3D sin depender de servidores externos.
           </p>
@@ -210,7 +278,7 @@ function irASeccion(id: string): void {
             </XboxTacticalButton>
           </div>
 
-          <div class="grid grid-cols-2 gap-4 pt-4 sm:grid-cols-4">
+          <div class="pointer-events-auto grid grid-cols-2 gap-4 pt-4 sm:grid-cols-4">
             <div class="border-0 bg-transparent p-2 shadow-none drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
               <div class="mb-1.5 flex items-center justify-between gap-2">
                 <HyperText text="21" :duration="550" class-name="text-2xl font-bold tabular-nums text-[#A3E635]" />
@@ -272,19 +340,27 @@ function irASeccion(id: string): void {
         </div>
       </section>
 
-      <!-- Sección Módulos Tácticos con toda la información dentro de las tarjetas giratorias al aire -->
-      <section id="modulos" class="pointer-events-none space-y-5">
-        <div class="flex flex-col justify-between gap-2 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:flex-row sm:items-end">
+      <!-- Sección Unificada de Módulos Tácticos y Roles Operativos (oculta hasta bajar con scroll) -->
+      <section
+        id="modulos"
+        ref="modulosRef"
+        class="pointer-events-none space-y-5 transition-opacity duration-700 ease-out"
+        :class="modulosVisibles ? 'opacity-100' : 'opacity-0'"
+      >
+        <div
+          class="pointer-events-auto flex flex-col justify-between gap-2 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] sm:flex-row sm:items-end"
+          :class="modulosVisibles ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-8 scale-95 opacity-0'"
+        >
           <div>
             <HyperText
-              text="Arquitectura Modular"
+              text="Arquitectura Modular y Perfiles Operativos"
               :duration="700"
               wrapper-class="block"
               class-name="text-xs font-semibold tracking-widest text-[#2DD4BF]"
             />
             <HyperText
               as="h2"
-              text="Módulos Tácticos de SISGESST"
+              text="Módulos Tácticos y Roles de SISGESST"
               :duration="850"
               :uppercase="false"
               wrapper-class="mt-1 block"
@@ -292,79 +368,110 @@ function irASeccion(id: string): void {
             />
           </div>
           <p class="text-sm text-[#9FB3C8]">
-            Desliza el cursor sobre las tarjetas para pausar el giro y haz clic en cualquiera para elegir el módulo.
+            Desliza el cursor sobre las tarjetas para pausar el giro y haz clic para entrar al módulo o activar tu rol.
           </p>
         </div>
 
-        <div class="pointer-events-auto overflow-hidden border-0 bg-transparent shadow-none">
+        <div
+          class="overflow-hidden border-0 bg-transparent shadow-none transition-all duration-1000 delay-100 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          :class="
+            modulosVisibles
+              ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+              : 'pointer-events-none translate-y-14 scale-[0.84] opacity-0'
+          "
+        >
           <WarpCarousel
-            v-model:index="indiceModulo"
-            :cards="TARJETAS_MODULOS"
+            v-model:index="indiceTarjeta"
+            :cards="TARJETAS_UNIFICADAS"
             :step="1"
             :pause-on-hover="true"
             background="transparent"
-            aria-label="Carrusel gran angular 3D de módulos tácticos SISGESST"
+            aria-label="Carrusel gran angular 3D de módulos tácticos y roles operativos SISGESST"
             class="w-full min-h-[450px] lg:h-[520px]"
-            @select="alSeleccionarModulo"
+            @select="alSeleccionarTarjeta"
           />
         </div>
 
-        <div class="pointer-events-auto flex flex-wrap items-center justify-between gap-3 border-0 bg-transparent px-1 py-2 shadow-none">
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 border-0 bg-transparent px-1 py-2 shadow-none transition-all duration-700 delay-200 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          :class="
+            modulosVisibles
+              ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+              : 'pointer-events-none translate-y-10 scale-95 opacity-0'
+          "
+        >
           <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
               aria-label="Módulo anterior"
-              class="inline-flex items-center gap-1 rounded-lg border border-[#22C55E]/40 bg-[#040906]/55 px-2.5 py-1.5 text-xs font-semibold text-[#9FB3C8] transition hover:border-[#A3E635] hover:text-white"
-              @click="pasoModulo(-1)"
+              class="boton-base boton-brillo boton-secundario group px-3 py-1.5 text-xs font-semibold text-[#CBD5E1] hover:border-[#A3E635] hover:text-white"
+              @click="pasoTarjeta(-1)"
             >
-              <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowLeft class="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true" />
               Anterior
             </button>
             <button
               type="button"
               aria-label="Siguiente módulo"
-              class="inline-flex items-center gap-1 rounded-lg border border-[#22C55E]/40 bg-[#040906]/55 px-2.5 py-1.5 text-xs font-semibold text-[#9FB3C8] transition hover:border-[#A3E635] hover:text-white"
-              @click="pasoModulo(1)"
+              class="boton-base boton-brillo boton-secundario group px-3 py-1.5 text-xs font-semibold text-[#CBD5E1] hover:border-[#A3E635] hover:text-white"
+              @click="pasoTarjeta(1)"
             >
               Siguiente
-              <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight class="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
             </button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Selector directo de módulos">
+          <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Selector directo de módulos y roles">
             <button
-              v-for="(tarjeta, indice) in TARJETAS_MODULOS"
+              v-for="(tarjeta, indice) in TARJETAS_UNIFICADAS"
               :key="tarjeta.id ?? tarjeta.title"
               type="button"
-              :aria-selected="indiceModulo === indice"
-              class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition"
+              :aria-selected="indiceTarjeta === indice"
+              class="boton-base boton-brillo group relative px-3 py-1.5 text-xs font-semibold"
               :class="
-                indiceModulo === indice
-                  ? 'border-[#A3E635] bg-[#132A1C]/80 text-white shadow-[0_0_16px_rgba(163,230,53,0.25)]'
-                  : 'border-[#22C55E]/25 bg-[#040906]/50 text-[#9FB3C8] hover:border-[#A3E635]/60 hover:text-white'
+                indiceTarjeta === indice
+                  ? 'scale-[1.03] border-[#A3E635] bg-[#10291B]/90 text-white shadow-[0_0_22px_rgba(163,230,53,0.3)]'
+                  : 'border-[#22C55E]/30 bg-[#051009]/65 text-[#9FB3C8] hover:border-[#A3E635]/70 hover:bg-[#0B2014]/80 hover:text-white'
               "
-              @pointerenter="indiceModulo = indice"
-              @focus="indiceModulo = indice"
-              @click="alSeleccionarModulo(tarjeta)"
+              @pointerenter="indiceTarjeta = indice"
+              @focus="indiceTarjeta = indice"
+              @click="alSeleccionarTarjeta(tarjeta, indice)"
             >
-              <span class="h-2 w-2 rounded-full" :style="{ backgroundColor: tarjeta.accent ?? '#A3E635' }" aria-hidden="true" />
-              {{ tarjeta.title.replace(/\n/g, ' ') }}
+              <span class="relative flex h-2 w-2 items-center justify-center" aria-hidden="true">
+                <span
+                  v-if="indiceTarjeta === indice"
+                  class="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75"
+                  :style="{ backgroundColor: tarjeta.accent ?? '#A3E635' }"
+                />
+                <span
+                  class="relative inline-flex h-2 w-2 rounded-full"
+                  :style="{ backgroundColor: tarjeta.accent ?? '#A3E635' }"
+                />
+              </span>
+              <span class="relative z-10"><span v-if="tarjeta.rol" class="sr-only">Ingresar como </span>{{ tarjeta.title.replace(/\n/g, ' ') }}</span>
+              <span
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-x-2 bottom-0 h-[2px] rounded-full transition-all duration-300"
+                :style="{ backgroundColor: tarjeta.accent ?? '#A3E635' }"
+                :class="indiceTarjeta === indice ? 'opacity-100 scale-x-100' : 'opacity-0 scale-x-50 group-hover:opacity-60 group-hover:scale-x-100'"
+              />
             </button>
           </div>
 
-          <XboxTacticalButton
+          <TactileWaterButton
+            :tono="tarjetaActiva.rol ? 'cian' : 'esmeralda'"
             class="px-4 py-2 text-xs"
-            @click="alSeleccionarModulo(moduloActivo)"
+            @click="alSeleccionarTarjeta(tarjetaActiva)"
           >
-            Entrar a {{ tituloModuloActivo }}
-            <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
-          </XboxTacticalButton>
+            {{ tarjetaActiva.rol ? `Ingresar como ${tituloTarjetaActiva}` : `Entrar a ${tituloTarjetaActiva}` }}
+            <ArrowRight class="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+          </TactileWaterButton>
         </div>
       </section>
 
       <!-- Sección Simulador What-If en Planta Industrial 3D al aire -->
       <section id="gemelo-demo" class="pointer-events-none grid grid-cols-1 items-center gap-8 border-0 bg-transparent py-4 shadow-none lg:grid-cols-12">
-        <div class="space-y-5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] lg:col-span-5">
+        <div class="pointer-events-auto space-y-5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] lg:col-span-5">
           <HyperText
             text="Simulación What-If · Control de Ingeniería"
             :duration="800"
@@ -407,99 +514,9 @@ function irASeccion(id: string): void {
         </div>
       </section>
 
-      <!-- Sección Roles Operativos con toda la información dentro de las tarjetas giratorias al aire -->
-      <section id="roles" class="pointer-events-none space-y-5">
-        <div class="flex flex-col justify-between gap-2 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:flex-row sm:items-end">
-          <div>
-            <HyperText
-              text="Acceso Inmediato Sin Credenciales"
-              :duration="800"
-              wrapper-class="block"
-              class-name="text-xs font-semibold tracking-widest text-[#A3E635]"
-            />
-            <HyperText
-              as="h2"
-              text="Selecciona tu Perfil Operativo"
-              :duration="850"
-              :uppercase="false"
-              wrapper-class="mt-1 block"
-              class-name="font-sans text-2xl font-bold text-white sm:text-3xl"
-            />
-          </div>
-          <p class="text-sm text-[#9FB3C8]">
-            Desliza el cursor para detener el giro, revisa los permisos en cada tarjeta y haz clic para ingresar.
-          </p>
-        </div>
-
-        <div class="pointer-events-auto overflow-hidden border-0 bg-transparent shadow-none">
-          <WarpCarousel
-            v-model:index="indiceRol"
-            :cards="TARJETAS_ROLES"
-            :step="1"
-            :pause-on-hover="true"
-            background="transparent"
-            aria-label="Carrusel gran angular 3D de perfiles operativos SISGESST"
-            class="w-full min-h-[450px] lg:h-[520px]"
-            @select="alSeleccionarRol"
-          />
-        </div>
-
-        <div class="pointer-events-auto flex flex-wrap items-center justify-between gap-3 border-0 bg-transparent px-1 py-2 shadow-none">
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              aria-label="Perfil anterior"
-              class="inline-flex items-center gap-1 rounded-lg border border-[#2DD4BF]/40 bg-[#040906]/55 px-2.5 py-1.5 text-xs font-semibold text-[#9FB3C8] transition hover:border-[#2DD4BF] hover:text-white"
-              @click="pasoRol(-1)"
-            >
-              <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
-              Anterior
-            </button>
-            <button
-              type="button"
-              aria-label="Siguiente perfil"
-              class="inline-flex items-center gap-1 rounded-lg border border-[#2DD4BF]/40 bg-[#040906]/55 px-2.5 py-1.5 text-xs font-semibold text-[#9FB3C8] transition hover:border-[#2DD4BF] hover:text-white"
-              @click="pasoRol(1)"
-            >
-              Siguiente
-              <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Selector directo de perfiles operativos">
-            <button
-              v-for="(tarjeta, indice) in TARJETAS_ROLES"
-              :key="tarjeta.id ?? tarjeta.title"
-              type="button"
-              :aria-selected="indiceRol === indice"
-              class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition"
-              :class="
-                indiceRol === indice
-                  ? 'border-[#2DD4BF] bg-[#0D1E14]/80 text-white shadow-[0_0_16px_rgba(45,212,191,0.25)]'
-                  : 'border-[#2DD4BF]/25 bg-[#040906]/50 text-[#9FB3C8] hover:border-[#2DD4BF]/60 hover:text-white'
-              "
-              @pointerenter="indiceRol = indice"
-              @focus="indiceRol = indice"
-              @click="alSeleccionarRol(tarjeta)"
-            >
-              <span class="h-2 w-2 rounded-full" :style="{ backgroundColor: tarjeta.accent ?? '#2DD4BF' }" aria-hidden="true" />
-              <span class="sr-only">Ingresar como </span>{{ tarjeta.title.replace(/\n/g, ' ') }}
-            </button>
-          </div>
-
-          <XboxTacticalButton
-            class="px-4 py-2 text-xs"
-            @click="alSeleccionarRol(rolTarjetaActiva)"
-          >
-            Ingresar como {{ tituloRolActivo }}
-            <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
-          </XboxTacticalButton>
-        </div>
-      </section>
-
       <!-- Sección Comparador al aire -->
       <section id="comparador" class="pointer-events-none border-0 bg-transparent py-4 shadow-none">
-        <div class="flex flex-col justify-between gap-4 border-0 pb-6 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:flex-row sm:items-center">
+        <div class="pointer-events-auto flex flex-col justify-between gap-4 border-0 pb-6 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:flex-row sm:items-center">
           <div>
             <HyperText
               text="Comparador Operativo"
@@ -540,7 +557,7 @@ function irASeccion(id: string): void {
           </div>
         </div>
 
-        <div v-if="pestanaComparador === 'mando'" class="mt-4 grid grid-cols-1 gap-8 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] md:grid-cols-3">
+        <div v-if="pestanaComparador === 'mando'" class="pointer-events-auto mt-4 grid grid-cols-1 gap-8 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] md:grid-cols-3">
           <div class="border-0 bg-transparent p-2 shadow-none">
             <span class="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#A3E635]/40 bg-[#A3E635]/10 text-[#A3E635]">
               <FileCheck2 class="h-4 w-4" aria-hidden="true" />
@@ -570,7 +587,7 @@ function irASeccion(id: string): void {
           </div>
         </div>
 
-        <div v-else class="mt-4 grid grid-cols-1 gap-8 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] md:grid-cols-3">
+        <div v-else class="pointer-events-auto mt-4 grid grid-cols-1 gap-8 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] md:grid-cols-3">
           <div class="border-0 bg-transparent p-2 shadow-none">
             <span class="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B]">
               <ShieldAlert class="h-4 w-4" aria-hidden="true" />
@@ -604,7 +621,7 @@ function irASeccion(id: string): void {
 
     <footer class="pointer-events-none relative z-10 border-0 bg-transparent drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
       <div class="mx-auto flex w-full max-w-[1400px] flex-col items-start justify-between gap-3 px-6 py-6 text-xs text-[#9FB3C8] sm:flex-row sm:items-center sm:px-10 lg:px-14">
-        <p>SISGESST · Sistema de Gestión de Seguridad y Salud en el Trabajo · Res. 0312 de 2019 &amp; GTC-45</p>
+        <p class="pointer-events-auto">SISGESST · Sistema de Gestión de Seguridad y Salud en el Trabajo · Res. 0312 de 2019 &amp; GTC-45</p>
         <HyperText
           text="100 % Frontend Offline · Persistencia LocalStorage"
           :duration="800"

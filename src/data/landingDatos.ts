@@ -212,3 +212,5 @@ export const TARJETAS_ROLES: WarpCard[] = [
     mesh: MESH_VIOLETA_LOCAL,
   },
 ]
+
+export const TARJETAS_UNIFICADAS: WarpCard[] = [...TARJETAS_MODULOS, ...TARJETAS_ROLES]

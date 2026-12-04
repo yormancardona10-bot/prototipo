@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { Toaster } from 'vue-sonner'
+import { instalarEfectoHoverLetras } from '@/lib/efectoTextoHover'
 
 const ruta = useRoute()
 const enDashboard = computed(() => ruta.path.startsWith('/app'))
@@ -9,6 +10,17 @@ const conGloboDashboard = computed(() => enDashboard.value)
 
 // El fondo Cyber-Matrix + Globo se aplica a todas las vistas del dashboard (/app/*)
 const XboxMatrixBackground = defineAsyncComponent(() => import('@/components/XboxMatrixBackground.vue'))
+
+let limpiarHoverLetras: (() => void) | null = null
+
+onMounted(() => {
+  limpiarHoverLetras = instalarEfectoHoverLetras()
+})
+
+onBeforeUnmount(() => {
+  limpiarHoverLetras?.()
+  limpiarHoverLetras = null
+})
 </script>
 
 <template>
