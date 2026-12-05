@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import {
   Activity,
   ArrowRight,
@@ -11,9 +11,11 @@ import {
   Database,
   FileWarning,
   FlaskConical,
+  LayoutGrid,
   Network,
   Radar,
   Scale,
+  ShieldAlert,
   Siren,
   Users,
 } from '@lucide/vue'
@@ -29,6 +31,7 @@ import Aviso from '@/components/ui/Aviso.vue'
 import EstadoVacio from '@/components/ui/EstadoVacio.vue'
 import RadarPhva from '@/components/ui/RadarPhva.vue'
 import InsigniasEstado from '@/components/InsigniasEstado.vue'
+import BentoTelemetriaSst from '@/components/dashboard/BentoTelemetriaSst.vue'
 import SimuladorRadioPeligro3D from '@/features/simulador/SimuladorRadioPeligro3D.vue'
 import {
   calcularIndicadores,
@@ -50,12 +53,14 @@ import { formatearEntero, formatearPorcentaje } from '@/lib/formato'
 import type { NivelRiesgoId } from '@/lib/normativa'
 import type { Tono } from '@/lib/tonos'
 
+type VistaPanel = 'resumen' | 'simulador' | 'cumplimiento'
+
 const store = useSisgesstStore()
 const estado = computed(() => store.estado)
 const empresa = computed(() => store.empresa)
 const permisos = computed(() => store.permisos)
-const rolInfo = computed(() => store.rolInfo)
 const nombreRol = computed(() => store.nombreRol)
+const vistaActiva = ref<VistaPanel>('resumen')
 
 const TONO_NIVEL: Record<NivelRiesgoId, Tono> = { I: 'critico', II: 'aviso', III: 'info', IV: 'seguro' }
 const PUNTO_NIVEL: Record<NivelRiesgoId, string> = {
@@ -119,16 +124,14 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
       <EncabezadoPagina
         contexto="Panel de mando"
         :titulo="empresa.nombre"
-        :descripcion="`${empresa.sector} · ${empresa.ciudad} · ${formatearEntero(empresa.trabajadores)} trabajadores. ${rolInfo?.descripcion ?? ''}`"
+        :descripcion="`${empresa.sector} · ${empresa.ciudad} · ${formatearEntero(empresa.trabajadores)} trabajadores`"
       >
         <template #insignias>
           <InsigniasEstado tipo="semaforo" :estado="datos.semaforo" />
-          <Insignia tono="neutro">NIT {{ empresa.nit }}</Insignia>
           <Insignia tono="acento">
             <component :is="ICONO_ROL[estado.rol]" aria-hidden class="size-3" />
             {{ nombreRol }}
           </Insignia>
-          <Insignia tono="seguro">Datos locales · sin red</Insignia>
         </template>
         <template #acciones>
           <RouterLink to="/app/gemelo" class="boton-base boton-secundario boton-brillo h-9 px-3 text-xs">
@@ -150,20 +153,6 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
           </TactileWaterButton>
         </template>
       </EncabezadoPagina>
-
-      <Aviso v-if="estado.rol === 'auditor'" tono="info" titulo="Vista de evidencias">
-        Estás consultando la demostración como Auditor ARL. Los módulos de edición se muestran en solo lectura y el
-        panel prioriza el cumplimiento legal, las evidencias y el estado del informe.
-      </Aviso>
-      <Aviso v-else-if="estado.rol === 'gerente'" tono="info" titulo="Vista estratégica">
-        Como Gerente de Planta, el panel prioriza cumplimiento global, ausentismo y severidad. La única edición
-        habilitada es el cronograma anual.
-      </Aviso>
-
-      <div class="flex items-center gap-2">
-        <p class="etiqueta-seccion">Indicadores clave</p>
-        <span aria-hidden class="h-px flex-1 bg-xbox-borde/30" />
-      </div>
 
       <section aria-label="Indicadores principales" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <template v-if="estado.rol === 'gerente'">
@@ -200,7 +189,7 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
             etiqueta="Ejecución del cronograma"
             :valor="formatearPorcentaje(datos.cronograma.porcentajeEjecucion)"
             tono="acento"
-            :nota="`${formatearEntero(datos.cronograma.porEstado.ejecutado)} celdas ejecutadas de ${formatearEntero(datos.cronograma.programadas)}`"
+            :nota="`${formatearEntero(datos.cronograma.porEstado.ejecutado)} de ${formatearEntero(datos.cronograma.programadas)} ejecutadas`"
           >
             <template #icono><CalendarRange aria-hidden class="size-4" /></template>
           </TarjetaKpiTactico>
@@ -211,7 +200,7 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
             etiqueta="Cumplimiento legal"
             :valor="formatearPorcentaje(datos.resumenLegal.porcentaje)"
             tono="acento"
-            :nota="`${datos.resumenLegal.cumple} de ${datos.resumenLegal.aplicables} requisitos aplicables`"
+            :nota="`${datos.resumenLegal.cumple} de ${datos.resumenLegal.aplicables} aplicables`"
           >
             <template #icono><Scale aria-hidden class="size-4" /></template>
           </TarjetaKpiTactico>
@@ -228,7 +217,7 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
             etiqueta="Estándares con evidencia"
             :valor="`${datos.phva.cumple} / ${formatearEntero(datos.phva.evaluados)}`"
             tono="seguro"
-            nota="Registros de autoevaluación vigentes"
+            nota="Autoevaluación vigente"
           >
             <template #icono><CheckCircle2 aria-hidden class="size-4" /></template>
           </TarjetaKpiTactico>
@@ -236,7 +225,7 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
             etiqueta="Estado del informe"
             :valor="datos.semaforo.etiqueta"
             :tono="tonoSemaforo()"
-            nota="Disponible para impresión y revisión"
+            nota="Listo para revisión e impresión"
           >
             <template #icono><ClipboardCheck aria-hidden class="size-4" /></template>
           </TarjetaKpiTactico>
@@ -247,7 +236,7 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
             etiqueta="Cumplimiento legal"
             :valor="formatearPorcentaje(datos.resumenLegal.porcentaje)"
             tono="acento"
-            :nota="`${datos.resumenLegal.cumple} de ${datos.resumenLegal.aplicables} requisitos aplicables`"
+            :nota="`${datos.resumenLegal.cumple} de ${datos.resumenLegal.aplicables} aplicables`"
           >
             <template #icono><Scale aria-hidden class="size-4" /></template>
           </TarjetaKpiTactico>
@@ -279,13 +268,79 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
         </template>
       </section>
 
-      <SimuladorRadioPeligro3D :empresa-id="empresa.id" :trabajadores="empresa.trabajadores" />
+      <!-- Navegación segmentada Hovira glass para evitar saturación visual -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+        <div class="inline-flex flex-wrap items-center gap-1 rounded-xl border border-white/12 bg-emerald-950/25 p-1 backdrop-blur-md" role="tablist" aria-label="Vistas del panel de mando">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="vistaActiva === 'resumen'"
+            class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all"
+            :class="
+              vistaActiva === 'resumen'
+                ? 'bg-[#102C1C] text-[#A3E635] shadow-[0_0_12px_rgba(163,230,53,0.18)]'
+                : 'text-tenue hover:text-texto'
+            "
+            @click="vistaActiva = 'resumen'"
+          >
+            <LayoutGrid aria-hidden class="size-3.5" />
+            Riesgos y PHVA
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="vistaActiva === 'simulador'"
+            class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all"
+            :class="
+              vistaActiva === 'simulador'
+                ? 'bg-[#102C1C] text-[#2DD4BF] shadow-[0_0_12px_rgba(45,212,191,0.18)]'
+                : 'text-tenue hover:text-texto'
+            "
+            @click="vistaActiva = 'simulador'"
+          >
+            <Siren aria-hidden class="size-3.5" />
+            Simulador 3D de peligro
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="vistaActiva === 'cumplimiento'"
+            class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all"
+            :class="
+              vistaActiva === 'cumplimiento'
+                ? 'bg-[#102C1C] text-[#F4FFF8] shadow-[0_0_12px_rgba(34,197,94,0.16)]'
+                : 'text-tenue hover:text-texto'
+            "
+            @click="vistaActiva = 'cumplimiento'"
+          >
+            <ShieldAlert aria-hidden class="size-3.5" />
+            Alertas y Matriz Legal
+            <span
+              v-if="datos.riesgos.I + datos.resumenLegal.noCumple > 0"
+              class="rounded-full bg-riesgo-critico/20 px-1.5 py-0.5 font-mono text-[10px] text-riesgo-critico"
+            >
+              {{ datos.riesgos.I + datos.resumenLegal.noCumple }}
+            </span>
+          </button>
+        </div>
 
-      <div class="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <p class="text-[11px] text-apagado">
+          {{
+            vistaActiva === 'resumen'
+              ? 'Priorización GTC-45 y balance PHVA'
+              : vistaActiva === 'simulador'
+                ? 'Radio físico de afectación interactivo'
+                : 'Alertas operativas, cumplimiento y accesos'
+          }}
+        </p>
+      </div>
+
+      <!-- Vista 1: Riesgos priorizados + Radar PHVA -->
+      <div v-if="vistaActiva === 'resumen'" class="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <Tarjeta elevada class="flex min-w-0 flex-col">
           <EncabezadoTarjeta
             titulo="Riesgos priorizados de la empresa"
-            descripcion="Ordenados por NR según la valoración GTC-45 de los peligros registrados."
+            descripcion="Ordenados por NR según la valoración GTC-45."
           >
             <template #accion>
               <RouterLink
@@ -354,7 +409,7 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
         <Tarjeta elevada>
           <EncabezadoTarjeta
             titulo="Radar del ciclo PHVA"
-            descripcion="Avance ponderado por fase sobre los estándares aplicables."
+            descripcion="Avance ponderado por fase sobre estándares aplicables."
           >
             <template #accion><InsigniasEstado tipo="semaforo" :estado="datos.semaforo" /></template>
           </EncabezadoTarjeta>
@@ -383,24 +438,32 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
             </RouterLink>
           </div>
         </Tarjeta>
+
+        <BentoTelemetriaSst class="xl:col-span-2" />
       </div>
 
-      <div class="grid items-start gap-4 lg:grid-cols-3">
+      <!-- Vista 2: Simulador 3D de peligro físico -->
+      <div v-else-if="vistaActiva === 'simulador'">
+        <SimuladorRadioPeligro3D :empresa-id="empresa.id" :trabajadores="empresa.trabajadores" />
+      </div>
+
+      <!-- Vista 3: Alertas operativas, Matriz legal y Accesos rápidos -->
+      <div v-else class="grid items-start gap-4 lg:grid-cols-3">
         <Tarjeta>
           <EncabezadoTarjeta titulo="Alertas operativas" />
           <div class="space-y-3 p-4">
             <Aviso v-if="datos.riesgos.I > 0" tono="critico" :titulo="`${datos.riesgos.I} peligros en nivel I`">
-              No iniciar las actividades asociadas hasta controlar el riesgo. Revisa el laboratorio GTC-45.
+              No iniciar las actividades asociadas hasta controlar el riesgo.
             </Aviso>
             <Aviso v-else tono="seguro" titulo="Sin riesgos nivel I">
-              Ningún peligro registrado alcanza el umbral crítico de 600.
+              Ningún peligro alcanza el umbral crítico.
             </Aviso>
             <Aviso
               v-if="datos.resumenLegal.noCumple > 0"
               tono="aviso"
               :titulo="`${datos.resumenLegal.noCumple} requisitos legales sin cumplir`"
             >
-              Revisa la matriz legal en el explorador de procesos y define acciones de cierre.
+              Revisa la matriz legal en el explorador de procesos.
             </Aviso>
             <Aviso v-else tono="seguro" titulo="Matriz legal al día">
               No hay requisitos aplicables marcados como «No cumple».
@@ -410,7 +473,7 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
               tono="aviso"
               :titulo="`${datos.cronograma.porEstado.atrasado} celdas del cronograma en atraso`"
             >
-              El porcentaje de atraso es {{ formatearPorcentaje(datos.cronograma.porcentajeAtraso) }} sobre lo programado.
+              Atraso del {{ formatearPorcentaje(datos.cronograma.porcentajeAtraso) }} sobre lo programado.
             </Aviso>
             <Aviso v-else tono="seguro" titulo="Cronograma sin atrasos">
               Todas las celdas programadas están ejecutadas o planeadas.
@@ -478,7 +541,7 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
                   <component :is="item.icono" aria-hidden class="size-3.5" />
                   {{ item.nombre }}
                 </span>
-                <span class="text-[10px]">No disponible para este rol</span>
+                <span class="text-[10px]">No disponible</span>
               </span>
             </li>
           </ul>
@@ -486,7 +549,7 @@ function tonoFase(puntaje: number | null): 'neutro' | 'seguro' | 'aviso' | 'crit
             {{
               comparativo
                 ? 'El Gerente de Planta edita solo el cronograma anual.'
-                : 'El Auditor ARL consulta todas las secciones disponibles en modo solo lectura.'
+                : 'El Auditor ARL consulta en modo solo lectura.'
             }}
           </p>
         </Tarjeta>

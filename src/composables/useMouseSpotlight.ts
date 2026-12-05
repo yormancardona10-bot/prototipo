@@ -1,42 +1,80 @@
-// Seguimiento del puntero sin re-renders de Vue.
-// Actualiza --mx / --my (porcentajes) en document.documentElement mediante
-// requestAnimationFrame; las lecturas CSS no provocan renderizados de componentes.
-import { onBeforeUnmount, onMounted } from 'vue'
+// Seguimiento GPU del spotlight radial usando transform translate3d directo
+// sobre un elemento dedicado, sin mutar variables globales en :root ni
+// provocar recálculos de estilos o repintados de pantalla completa.
+import { onBeforeUnmount, onMounted, type Ref } from 'vue'
 
-export function useMouseSpotlight(): void {
+export function useMouseSpotlight(elementoRef?: Ref<HTMLElement | null>, radioPx = 310): void {
   let raf = 0
-  let x = 50
-  let y = 50
-  let objetivoX = 50
-  let objetivoY = 50
+  let x = 0
+  let y = 0
+  let objetivoX = 0
+  let objetivoY = 0
+  let ultimoMs = 0
+  let iniciado = false
 
-  function lerp(a: number, b: number, t: number): number {
-    return a + (b - a) * t
+  function aplicarTransform(): void {
+    const el = elementoRef?.value
+    if (!el) return
+    el.style.transform = `translate3d(${(x - radioPx).toFixed(1)}px, ${(y - radioPx).toFixed(1)}px, 0)`
   }
 
-  function animar(): void {
-    x = lerp(x, objetivoX, 0.12)
-    y = lerp(y, objetivoY, 0.12)
-    if (typeof document !== 'undefined') {
-      document.documentElement.style.setProperty('--mx', `${x}%`)
-      document.documentElement.style.setProperty('--my', `${y}%`)
+  function animar(ahoraMs: number): void {
+    const dt = ultimoMs ? Math.min(0.05, Math.max(0.001, (ahoraMs - ultimoMs) / 1000)) : 0.016
+    ultimoMs = ahoraMs
+    const k = 1 - Math.exp(-14 * dt)
+
+    x += (objetivoX - x) * k
+    y += (objetivoY - y) * k
+
+    aplicarTransform()
+
+    if (Math.abs(objetivoX - x) > 0.35 || Math.abs(objetivoY - y) > 0.35) {
+      raf = requestAnimationFrame(animar)
+    } else {
+      x = objetivoX
+      y = objetivoY
+      aplicarTransform()
+      raf = 0
+      ultimoMs = 0
     }
-    raf = requestAnimationFrame(animar)
   }
 
-  function alMover(evento: MouseEvent): void {
-    objetivoX = (evento.clientX / window.innerWidth) * 100
-    objetivoY = (evento.clientY / window.innerHeight) * 100
+  function alMover(evento: PointerEvent): void {
+    if (evento.pointerType === 'touch') return
+    objetivoX = evento.clientX
+    objetivoY = evento.clientY
+    if (!iniciado) {
+      x = objetivoX
+      y = objetivoY
+      iniciado = true
+      const el = elementoRef?.value
+      if (el) el.style.opacity = '1'
+      aplicarTransform()
+      return
+    }
+    if (!raf) {
+      ultimoMs = performance.now()
+      raf = requestAnimationFrame(animar)
+    }
   }
 
   onMounted(() => {
     if (typeof window === 'undefined') return
-    window.addEventListener('mousemove', alMover, { passive: true })
-    raf = requestAnimationFrame(animar)
+    x = window.innerWidth * 0.5
+    y = window.innerHeight * 0.5
+    objetivoX = x
+    objetivoY = y
+    aplicarTransform()
+    window.addEventListener('pointermove', alMover, { passive: true })
   })
 
   onBeforeUnmount(() => {
-    cancelAnimationFrame(raf)
-    window.removeEventListener('mousemove', alMover)
+    if (raf) {
+      cancelAnimationFrame(raf)
+      raf = 0
+    }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pointermove', alMover)
+    }
   })
 }

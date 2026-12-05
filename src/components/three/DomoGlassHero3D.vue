@@ -114,6 +114,7 @@ function crearPaginaCurvaLibro(lado: -1 | 1, ancho: number, fondo: number, groso
 const contenedorRef = ref<HTMLElement | null>(null)
 const canvasHostRef = ref<HTMLElement | null>(null)
 const errorWebgl = ref(!soportaWebGL())
+const ocultoPorScroll = ref(false)
 
 let frameId = 0
 let resizeObserver: ResizeObserver | null = null
@@ -153,7 +154,7 @@ onMounted(() => {
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.78
-  renderer.setPixelRatio(softwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setPixelRatio(softwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5))
   renderer.setSize(ancho, alto)
   renderer.setClearColor(0x020503, softwareGl ? 0 : 1)
   renderer.shadowMap.enabled = !softwareGl
@@ -785,6 +786,7 @@ onMounted(() => {
 
   let enViewport = true
   let paginaOculta = false
+  let desplazadoProfundo = typeof window !== 'undefined' ? window.scrollY > window.innerHeight * 1.45 : false
   let contextoPerdido = false
   let activoBucle = false
   let ultimoMs = performance.now()
@@ -894,7 +896,7 @@ onMounted(() => {
   }
 
   function iniciarBucle(): void {
-    if (activoBucle || !enViewport || paginaOculta || contextoPerdido) return
+    if (activoBucle || !enViewport || paginaOculta || contextoPerdido || desplazadoProfundo) return
     activoBucle = true
     ultimoMs = performance.now()
     frameId = window.requestAnimationFrame(ejecutarCuadro)
@@ -931,7 +933,7 @@ onMounted(() => {
     intersectionObserver = new IntersectionObserver(
       (entradas) => {
         enViewport = Boolean(entradas[0]?.isIntersecting)
-        if (enViewport && !paginaOculta) iniciarBucle()
+        if (enViewport && !paginaOculta && !desplazadoProfundo) iniciarBucle()
         else pausarBucle()
       },
       { threshold: 0.05 },
@@ -939,10 +941,20 @@ onMounted(() => {
     intersectionObserver.observe(contenedor)
   }
 
+  const alHacerScroll = (): void => {
+    const nuevoProfundo = window.scrollY > window.innerHeight * 1.15
+    if (nuevoProfundo === desplazadoProfundo) return
+    desplazadoProfundo = nuevoProfundo
+    ocultoPorScroll.value = nuevoProfundo
+    if (desplazadoProfundo) pausarBucle()
+    else iniciarBucle()
+  }
+  window.addEventListener('scroll', alHacerScroll, { passive: true })
+
   const alCambiarVisibilidad = (): void => {
     paginaOculta = document.hidden
     if (paginaOculta) pausarBucle()
-    else if (enViewport) iniciarBucle()
+    else if (enViewport && !desplazadoProfundo) iniciarBucle()
   }
   document.addEventListener('visibilitychange', alCambiarVisibilidad)
 
@@ -966,6 +978,7 @@ onMounted(() => {
     intersectionObserver = null
     mqlMovimiento?.removeEventListener('change', alCambiarMovimiento)
     mqlMovimiento = null
+    window.removeEventListener('scroll', alHacerScroll)
     document.removeEventListener('visibilitychange', alCambiarVisibilidad)
     renderer.domElement.removeEventListener('webglcontextlost', alPerderContexto)
     renderer.domElement.removeEventListener('webglcontextrestored', alRestaurarContexto)
@@ -1006,7 +1019,8 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="contenedorRef"
-    class="pointer-events-none relative h-full w-full select-none"
+    class="pointer-events-none relative h-full w-full select-none transition-opacity duration-500"
+    :class="ocultoPorScroll ? 'opacity-0' : 'opacity-100'"
     aria-hidden="true"
   >
     <div

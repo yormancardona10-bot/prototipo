@@ -1384,7 +1384,8 @@ function setupEngine() {
 
   const resize = () => {
     const r = wrap.getBoundingClientRect()
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    rectWrapCache = r
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     W = Math.max(2, Math.round(r.width * dpr))
     H = Math.max(2, Math.round(r.height * dpr))
     const activeCanvas = canvasRef.value
@@ -1393,7 +1394,7 @@ function setupEngine() {
       if (activeCanvas.height !== H) activeCanvas.height = H
     }
     unit = Math.max(0.1, Math.min(W / 720, H / 440))
-    const want = Math.min(1024, Math.max(256, Math.round(CW * unit * 1.25)))
+    const want = Math.min(768, Math.max(256, Math.round(CW * unit * 1.15)))
     if (want !== texW) paintAll(want)
   }
 
@@ -1694,7 +1695,15 @@ function desactivarPausaHover() {
   handles.kick()
 }
 
+let rectWrapCache: DOMRect | null = null
+
+function refrescarRectWrap() {
+  const wrap = wrapRef.value
+  if (wrap) rectWrapCache = wrap.getBoundingClientRect()
+}
+
 function onPointerEnter() {
+  refrescarRectWrap()
   activarPausaHover()
 }
 
@@ -1704,6 +1713,7 @@ function onPointerLeave() {
 
 function onPointerDown(e: PointerEvent) {
   if (props.seconds !== undefined || e.button > 0) return
+  refrescarRectWrap()
   activarPausaHover()
   const target = e.currentTarget as HTMLDivElement | null
   target?.setPointerCapture?.(e.pointerId)
@@ -1720,7 +1730,9 @@ function onPointerDown(e: PointerEvent) {
 function onPointerMove(e: PointerEvent) {
   const wrap = wrapRef.value
   if (!wrap) return
-  const r = wrap.getBoundingClientRect()
+  const r = rectWrapCache ?? wrap.getBoundingClientRect()
+  rectWrapCache = r
+  if (r.width <= 0 || r.height <= 0) return
   const unitCss = Math.max(0.1, Math.min(r.width / 720, r.height / 440))
   const u = (e.clientX - r.left - r.width / 2) / unitCss
   hoveredZone.value = Math.abs(u) <= 168 ? 'center' : 'side'

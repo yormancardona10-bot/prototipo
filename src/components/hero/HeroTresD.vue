@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { ShieldAlert, ShieldCheck } from '@lucide/vue'
 import { crearBarreraInvisible, crearPisoTecnologico } from '@/components/three/pisoTecnologico'
 
@@ -21,7 +23,7 @@ interface NaveHero {
   grupo: THREE.Group
   halo: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>
   volumen: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>
-  nodo: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>
+  nodo: THREE.Mesh<THREE.SphereGeometry, THREE.MeshPhysicalMaterial>
   guarda: THREE.Group | null
   colorBase: THREE.Color
   fase: number
@@ -41,9 +43,7 @@ const ESTACIONES: ReadonlyArray<{
 
 const props = withDefaults(
   defineProps<{
-    /** Cuando true, activa la simulación What-If: guarda física y halo verde. */
     whatIfActivo?: boolean
-    /** Callback que se dispara cuando el usuario alterna el What-If. */
     onWhatIfToggle?: () => void
   }>(),
   { whatIfActivo: false },
@@ -88,6 +88,60 @@ function esWebGLSoftware(gl: WebGLRenderingContext | WebGL2RenderingContext): bo
   }
 }
 
+function crearTexturaSombra(): THREE.CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = 128
+  c.height = 128
+  const ctx = c.getContext('2d')
+  if (ctx) {
+    const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 64)
+    grad.addColorStop(0, 'rgba(0, 0, 0, 0.72)')
+    grad.addColorStop(0.55, 'rgba(0, 0, 0, 0.28)')
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 128, 128)
+  }
+  return new THREE.CanvasTexture(c)
+}
+
+function crearTexturaPantallaTelemetria(): THREE.CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 128
+  const ctx = c.getContext('2d')
+  if (ctx) {
+    ctx.fillStyle = '#04120d'
+    ctx.fillRect(0, 0, 256, 128)
+    ctx.strokeStyle = 'rgba(45, 212, 191, 0.25)'
+    ctx.lineWidth = 1
+    for (let x = 16; x < 256; x += 32) {
+      ctx.beginPath()
+      ctx.moveTo(x, 0)
+      ctx.lineTo(x, 128)
+      ctx.stroke()
+    }
+    ctx.strokeStyle = '#a3e635'
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    ctx.moveTo(12, 74)
+    ctx.lineTo(54, 74)
+    ctx.lineTo(72, 34)
+    ctx.lineTo(94, 96)
+    ctx.lineTo(116, 52)
+    ctx.lineTo(148, 74)
+    ctx.lineTo(192, 42)
+    ctx.lineTo(244, 68)
+    ctx.stroke()
+
+    ctx.fillStyle = '#2dd4bf'
+    ctx.font = 'bold 13px monospace'
+    ctx.fillText('PHVA LIVE · 89.4%', 14, 24)
+  }
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
 let frameId = 0
 let temporizadorSoftware = 0
 
@@ -102,6 +156,7 @@ onMounted(() => {
     return
   }
   const softwareGl = esWebGLSoftware(glSonda)
+  glSonda.getExtension('WEBGL_lose_context')?.loseContext()
 
   let renderer: THREE.WebGLRenderer
   try {
@@ -119,12 +174,23 @@ onMounted(() => {
   const camara = new THREE.PerspectiveCamera(42, ancho / alto, 0.1, 80)
   camara.position.set(0, 5.6, 12.4)
 
+  renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 0.96
   renderer.setPixelRatio(softwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5))
   renderer.setSize(ancho, alto)
   renderer.setClearColor(0x000000, 0)
   renderer.domElement.style.display = 'block'
   renderer.domElement.style.touchAction = 'none'
   contenedor.appendChild(renderer.domElement)
+
+  const pmremGenerator = new THREE.PMREMGenerator(renderer)
+  const entornoPbr = pmremGenerator.fromScene(new RoomEnvironment(), 0.04)
+  escena.environment = entornoPbr.texture
+  pmremGenerator.dispose()
+
+  const texSombra = crearTexturaSombra()
+  const texPantalla = crearTexturaPantallaTelemetria()
 
   const controles = new OrbitControls(camara, renderer.domElement)
   controles.target.set(0, 1.1, 0)
@@ -134,29 +200,26 @@ onMounted(() => {
   controles.minDistance = 6.5
   controles.maxDistance = 22
   controles.maxPolarAngle = Math.PI / 2.15
-  controles.autoRotateSpeed = 0.5
+  controles.autoRotateSpeed = 0.45
   controles.update()
 
-  // Iluminación
-  escena.add(new THREE.AmbientLight(0xcbd5e1, 0.55))
+  escena.add(new THREE.HemisphereLight(0xd1fae5, 0x05100a, 0.48))
 
-  const luzPrincipal = new THREE.DirectionalLight(0xf8fafc, 1.15)
+  const luzPrincipal = new THREE.DirectionalLight(0xf8fafc, 1.45)
   luzPrincipal.position.set(7, 12, 8)
   escena.add(luzPrincipal)
 
-  const luzRelleno = new THREE.PointLight(COLOR_EDGES, 0.9, 30)
+  const luzRelleno = new THREE.PointLight(COLOR_EDGES, 0.85, 30)
   luzRelleno.position.set(-7, 5, 6)
   escena.add(luzRelleno)
 
-  const luzVerde = new THREE.PointLight(COLOR_HALO_SEGURO, 0.35, 26)
+  const luzVerde = new THREE.PointLight(COLOR_HALO_SEGURO, 0.45, 26)
   luzVerde.position.set(7, 3.5, -5)
   escena.add(luzVerde)
 
-  // El mundo rota en paralaje; la cámara queda libre para OrbitControls.
   const grupoMundo = new THREE.Group()
   escena.add(grupoMundo)
 
-  // Piso tecnológico táctico y barrera invisible perimetral Fresnel
   const pisoTecnologico = crearPisoTecnologico({
     ancho: 18,
     profundo: 11,
@@ -173,7 +236,6 @@ onMounted(() => {
   })
   grupoMundo.add(barreraInvisible)
 
-  // Línea de proceso entre estaciones
   const puntosProceso = [
     new THREE.Vector3(-4.4, 0.04, 0.2),
     new THREE.Vector3(-2.2, 0.04, -0.5),
@@ -182,72 +244,90 @@ onMounted(() => {
     new THREE.Vector3(4.4, 0.04, 0.6),
   ]
   const lineaGeo = new THREE.BufferGeometry().setFromPoints(puntosProceso)
-  const lineaMat = new THREE.LineBasicMaterial({ color: COLOR_EDGES, transparent: true, opacity: 0.3 })
+  const lineaMat = new THREE.LineBasicMaterial({ color: COLOR_EDGES, transparent: true, opacity: 0.34 })
   const lineaProceso = new THREE.Line(lineaGeo, lineaMat)
   grupoMundo.add(lineaProceso)
 
-  /** Caja holográfica con aristas cian, reutilizable en las tres estaciones. */
-  const crearCaja = (anchoCaja: number, altoCaja: number, fondoCaja: number, material: THREE.Material) => {
-    const geo = new THREE.BoxGeometry(anchoCaja, altoCaja, fondoCaja)
-    const caja = new THREE.Mesh(geo, material)
-    const aristas = new THREE.LineSegments(
-      new THREE.EdgesGeometry(geo),
-      new THREE.LineBasicMaterial({ color: COLOR_EDGES, transparent: true, opacity: 0.5 }),
-    )
-    caja.add(aristas)
-    return caja
+  const crearBloqueBiselado = (anchoCaja: number, altoCaja: number, fondoCaja: number, material: THREE.Material) => {
+    const geo = new RoundedBoxGeometry(anchoCaja, altoCaja, fondoCaja, 2, Math.min(0.03, Math.min(anchoCaja, altoCaja, fondoCaja) * 0.25))
+    return new THREE.Mesh(geo, material)
   }
 
-  const crearDetalleEstacion = (tipo: TipoEstacion, grupo: THREE.Group) => {
-    const materialEstructura = new THREE.MeshStandardMaterial({ color: 0x1e352b, roughness: 0.4, metalness: 0.62 })
-    const materialDetalle = new THREE.MeshStandardMaterial({ color: 0x3b5b4f, roughness: 0.34, metalness: 0.68 })
-    const materialPantalla = new THREE.MeshStandardMaterial({
-      color: 0x0b2a24,
-      emissive: 0x2dd4bf,
-      emissiveIntensity: 0.55,
-      roughness: 0.25,
-      metalness: 0.3,
+  const matSombraContacto = new THREE.MeshBasicMaterial({
+    map: texSombra,
+    transparent: true,
+    opacity: 0.75,
+    depthWrite: false,
+  })
+
+  const crearDetalleEstacion = (tipo: TipoEstacion, grupo: THREE.Group, radio: number) => {
+    const sombra = new THREE.Mesh(new THREE.PlaneGeometry(radio * 2.1, radio * 2.1), matSombraContacto)
+    sombra.rotation.x = -Math.PI / 2
+    sombra.position.y = 0.015
+    grupo.add(sombra)
+
+    const materialEstructura = new THREE.MeshPhysicalMaterial({
+      color: 0x162b22,
+      roughness: 0.34,
+      metalness: 0.74,
+      clearcoat: 0.35,
+      envMapIntensity: 1.2,
     })
-    const materialCruz = new THREE.MeshStandardMaterial({
-      color: 0x22c55e,
-      emissive: 0x22c55e,
+    const materialDetalle = new THREE.MeshPhysicalMaterial({
+      color: 0x3b5b4f,
+      roughness: 0.28,
+      metalness: 0.82,
+      clearcoat: 0.55,
+      envMapIntensity: 1.25,
+    })
+    const materialPantalla = new THREE.MeshStandardMaterial({
+      map: texPantalla,
+      emissive: 0x2dd4bf,
+      emissiveMap: texPantalla,
       emissiveIntensity: 0.75,
-      roughness: 0.25,
+      roughness: 0.2,
+      metalness: 0.15,
+    })
+    const materialCruz = new THREE.MeshPhysicalMaterial({
+      color: 0x22c55e,
+      emissive: 0x16a34a,
+      emissiveIntensity: 0.45,
+      roughness: 0.22,
+      clearcoat: 0.75,
     })
 
     if (tipo === 'corte') {
-      // Estación Ergonómica de Trabajo (mesa regulable + monitores + silla ergonómica + tapete antifatiga)
-      const tapete = crearCaja(2.55, 0.05, 1.85, materialEstructura)
+      const tapete = crearBloqueBiselado(2.55, 0.05, 1.85, materialEstructura)
       tapete.position.y = 0.025
       grupo.add(tapete)
 
-      const tablero = crearCaja(2.35, 0.1, 1.1, materialDetalle)
+      const tablero = crearBloqueBiselado(2.35, 0.1, 1.1, materialDetalle)
       tablero.position.set(0, 0.88, -0.22)
       grupo.add(tablero)
 
       for (const x of [-0.95, 0.95]) {
-        const pata = crearCaja(0.1, 0.84, 0.12, materialEstructura)
+        const pata = crearBloqueBiselado(0.1, 0.84, 0.12, materialEstructura)
         pata.position.set(x, 0.44, -0.22)
         grupo.add(pata)
       }
 
-      // Monitores ergonómicos duales a la altura de los ojos
       for (const x of [-0.46, 0.46]) {
-        const soporte = crearCaja(0.08, 0.24, 0.08, materialEstructura)
+        const soporte = crearBloqueBiselado(0.08, 0.24, 0.08, materialEstructura)
         soporte.position.set(x, 1.05, -0.45)
-        const pantalla = crearCaja(0.76, 0.46, 0.05, materialPantalla)
-        pantalla.position.set(x, 1.24, -0.42)
-        grupo.add(soporte, pantalla)
+        const chasisMonitor = crearBloqueBiselado(0.8, 0.5, 0.05, materialEstructura)
+        chasisMonitor.position.set(x, 1.24, -0.43)
+        const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.42), materialPantalla)
+        pantalla.position.set(x, 1.24, -0.402)
+        grupo.add(soporte, chasisMonitor, pantalla)
       }
 
-      // Silla ergonómica 3D frente al escritorio
-      const baseSilla = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.05, 16), materialEstructura)
+      const baseSilla = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.05, 20), materialEstructura)
       baseSilla.position.set(0, 0.07, 0.48)
-      const vastago = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 10), materialDetalle)
+      const vastago = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 12), materialDetalle)
       vastago.position.set(0, 0.29, 0.48)
-      const asiento = crearCaja(0.56, 0.08, 0.5, materialDetalle)
+      const asiento = crearBloqueBiselado(0.56, 0.08, 0.5, materialDetalle)
       asiento.position.set(0, 0.52, 0.48)
-      const respaldo = crearCaja(0.52, 0.62, 0.08, materialEstructura)
+      const respaldo = crearBloqueBiselado(0.52, 0.62, 0.08, materialEstructura)
       respaldo.position.set(0, 0.86, 0.72)
       respaldo.rotation.x = 0.12
       grupo.add(baseSilla, vastago, asiento, respaldo)
@@ -255,52 +335,66 @@ onMounted(() => {
     }
 
     if (tipo === 'subestacion') {
-      // Módulo de Protección Eléctrica + Botiquín de Primeros Auxilios + Extintor + Casco EPP
-      const gabinete = crearCaja(1.65, 1.68, 1.28, materialEstructura)
+      const gabinete = crearBloqueBiselado(1.65, 1.68, 1.28, materialEstructura)
       gabinete.position.y = 0.84
       grupo.add(gabinete)
 
-      const materialAislador = new THREE.MeshStandardMaterial({ color: 0xa7f3d0, roughness: 0.28, metalness: 0.75 })
+      const puertaGabinete = crearBloqueBiselado(1.42, 1.44, 0.04, materialDetalle)
+      puertaGabinete.position.set(0, 0.84, 0.65)
+      grupo.add(puertaGabinete)
+
+      const materialAislador = new THREE.MeshPhysicalMaterial({
+        color: 0xa7f3d0,
+        roughness: 0.2,
+        metalness: 0.85,
+        clearcoat: 0.85,
+      })
       for (const x of [-0.46, 0, 0.46]) {
-        const aislador = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.36, 12), materialAislador)
+        const aislador = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.36, 16), materialAislador)
         aislador.position.set(x, 1.88, 0)
         grupo.add(aislador)
       }
 
-      // Botiquín frontal en el gabinete con cruz luminosa de primeros auxilios
-      const botiquinMat = new THREE.MeshStandardMaterial({ color: 0xe2f8ee, roughness: 0.35, metalness: 0.2 })
-      const botiquin = crearCaja(0.56, 0.48, 0.12, botiquinMat)
-      botiquin.position.set(0, 0.96, 0.68)
+      const botiquinMat = new THREE.MeshPhysicalMaterial({ color: 0xf1f5f9, roughness: 0.26, metalness: 0.18, clearcoat: 0.7 })
+      const botiquin = crearBloqueBiselado(0.56, 0.48, 0.12, botiquinMat)
+      botiquin.position.set(0, 0.96, 0.72)
       const cruzH = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.04), materialCruz)
-      cruzH.position.set(0, 0.96, 0.76)
+      cruzH.position.set(0, 0.96, 0.79)
       const cruzV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.04), materialCruz)
-      cruzV.position.set(0, 0.96, 0.76)
+      cruzV.position.set(0, 0.96, 0.79)
       grupo.add(botiquin, cruzH, cruzV)
 
-      // Extintor de emergencia junto al gabinete
-      const extintorMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.32, metalness: 0.45 })
-      const cilindro = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.64, 14), extintorMat)
+      const extintorMat = new THREE.MeshPhysicalMaterial({
+        color: 0xdc2626,
+        roughness: 0.2,
+        metalness: 0.35,
+        clearcoat: 0.9,
+      })
+      const cilindro = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.64, 18), extintorMat)
       cilindro.position.set(1.04, 0.36, 0.36)
-      const valvula = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.12, 10), materialDetalle)
-      valvula.position.set(1.04, 0.72, 0.36)
-      grupo.add(cilindro, valvula)
+      const domoExt = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), extintorMat)
+      domoExt.position.set(1.04, 0.68, 0.36)
+      const valvula = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.12, 12), materialDetalle)
+      valvula.position.set(1.04, 0.84, 0.36)
+      grupo.add(cilindro, domoExt, valvula)
       return
     }
 
-    // Zona de Almacenamiento Seguro, Estación de Hidratación y Pausa Activa
-    const materialRepisa = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.45, metalness: 0.55 })
-    const materialCaja = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65, metalness: 0.2 })
-    const materialAgua = new THREE.MeshStandardMaterial({
+    const materialRepisa = new THREE.MeshPhysicalMaterial({ color: 0x0f766e, roughness: 0.35, metalness: 0.68, clearcoat: 0.4 })
+    const materialCaja = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.52, metalness: 0.35 })
+    const materialAgua = new THREE.MeshPhysicalMaterial({
       color: 0x2dd4bf,
       emissive: 0x0d9488,
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.28,
       transparent: true,
-      opacity: 0.78,
-      roughness: 0.18,
+      opacity: 0.65,
+      roughness: 0.1,
+      clearcoat: 0.9,
+      ior: 1.33,
     })
 
     for (const y of [0.25, 0.9, 1.55]) {
-      const repisa = crearCaja(2.1, 0.08, 1.15, materialRepisa)
+      const repisa = crearBloqueBiselado(2.1, 0.08, 1.15, materialRepisa)
       repisa.position.set(-0.22, y, -0.1)
       grupo.add(repisa)
     }
@@ -313,38 +407,39 @@ onMounted(() => {
       [-0.6, 1.87, -0.12],
     ]
     for (const [x, y, z] of cajas) {
-      const caja = crearCaja(0.58, 0.48, 0.62, materialCaja)
+      const caja = crearBloqueBiselado(0.58, 0.48, 0.62, materialCaja)
       caja.position.set(x, y, z)
       grupo.add(caja)
     }
 
-    // Dispensador de hidratación saludable + colchoneta de pausa activa
-    const baseDispensador = crearCaja(0.42, 0.88, 0.42, materialDetalle)
+    const baseDispensador = crearBloqueBiselado(0.42, 0.88, 0.42, materialDetalle)
     baseDispensador.position.set(1.18, 0.44, 0.2)
-    const garrafon = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.48, 14), materialAgua)
+    const garrafon = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.48, 18), materialAgua)
     garrafon.position.set(1.18, 1.12, 0.2)
-    const tapetePausa = crearCaja(1.15, 0.05, 0.68, materialCruz)
+    const tapetePausa = crearBloqueBiselado(1.15, 0.05, 0.68, materialCruz)
     tapetePausa.position.set(-0.2, 0.025, 0.92)
     grupo.add(baseDispensador, garrafon, tapetePausa)
   }
 
-  /** Guarda física de ingeniería: paneles y postes esmeralda alrededor de la zona crítica. */
   const crearGuardaSeguridad = (anchoGuarda: number, fondoGuarda: number, altoGuarda: number) => {
     const grupo = new THREE.Group()
-    const materialPanel = new THREE.MeshStandardMaterial({
+    const materialPanel = new THREE.MeshPhysicalMaterial({
       color: 0x22c55e,
       emissive: 0x059669,
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.25,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.22,
+      roughness: 0.12,
+      clearcoat: 0.85,
       side: THREE.DoubleSide,
       depthWrite: false,
     })
-    const materialPoste = new THREE.MeshStandardMaterial({
+    const materialPoste = new THREE.MeshPhysicalMaterial({
       color: 0x34d399,
       emissive: 0x059669,
-      emissiveIntensity: 0.55,
-      metalness: 0.6,
+      emissiveIntensity: 0.35,
+      metalness: 0.85,
+      roughness: 0.2,
     })
 
     const paneles: ReadonlyArray<{ geo: THREE.BoxGeometry; pos: readonly [number, number, number] }> = [
@@ -366,7 +461,7 @@ onMounted(() => {
       [anchoGuarda / 2, fondoGuarda / 2],
     ]
     for (const [x, z] of esquinas) {
-      const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, altoGuarda + 0.12, 8), materialPoste)
+      const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.045, altoGuarda + 0.12, 12), materialPoste)
       poste.position.set(x, (altoGuarda + 0.12) / 2, z)
       grupo.add(poste)
     }
@@ -383,14 +478,14 @@ onMounted(() => {
     grupo.position.set(estacion.pos[0], estacion.pos[1], estacion.pos[2])
     grupo.userData = { tipo: 'estacion', id: estacion.id }
 
-    crearDetalleEstacion(estacion.tipo, grupo)
+    crearDetalleEstacion(estacion.tipo, grupo, estacion.radio)
 
-    const haloGeo = new THREE.RingGeometry(estacion.radio * 0.82, estacion.radio, 48)
+    const haloGeo = new THREE.RingGeometry(estacion.radio * 0.82, estacion.radio, 56)
     const haloMat = new THREE.MeshBasicMaterial({
       color: estacion.color,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.42,
       depthWrite: false,
     })
     const halo = new THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>(haloGeo, haloMat)
@@ -398,11 +493,11 @@ onMounted(() => {
     halo.position.y = 0.035
     grupo.add(halo)
 
-    const volumenGeo = new THREE.CylinderGeometry(estacion.radio * 0.92, estacion.radio * 0.92, 2.4, 32, 1, true)
+    const volumenGeo = new THREE.CylinderGeometry(estacion.radio * 0.92, estacion.radio * 0.92, 2.4, 36, 1, true)
     const volumenMat = new THREE.MeshBasicMaterial({
       color: estacion.color,
       transparent: true,
-      opacity: 0.08,
+      opacity: 0.06,
       side: THREE.DoubleSide,
       depthWrite: false,
     })
@@ -410,15 +505,16 @@ onMounted(() => {
     volumen.position.y = 1.2
     grupo.add(volumen)
 
-    const nodoMat = new THREE.MeshStandardMaterial({
+    const nodoMat = new THREE.MeshPhysicalMaterial({
       color: 0x0e7490,
       emissive: COLOR_PARTICULA,
-      emissiveIntensity: 1,
-      roughness: 0.2,
-      metalness: 0.4,
+      emissiveIntensity: 0.65,
+      roughness: 0.14,
+      metalness: 0.65,
+      clearcoat: 0.9,
     })
-    const nodo = new THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>(
-      new THREE.SphereGeometry(0.22, 20, 20),
+    const nodo = new THREE.Mesh<THREE.SphereGeometry, THREE.MeshPhysicalMaterial>(
+      new THREE.SphereGeometry(0.22, 24, 24),
       nodoMat,
     )
     nodo.position.y = 2.15
@@ -439,8 +535,7 @@ onMounted(() => {
     })
   }
 
-  // Partículas ambientales que reaccionan al estado de riesgo
-  const cantidadParticulas = 190
+  const cantidadParticulas = softwareGl ? 90 : 160
   const posicionesParticulas = new Float32Array(cantidadParticulas * 3)
   for (let i = 0; i < cantidadParticulas; i++) {
     const i3 = i * 3
@@ -452,30 +547,33 @@ onMounted(() => {
   particulasGeo.setAttribute('position', new THREE.BufferAttribute(posicionesParticulas, 3))
   const particulasMat = new THREE.PointsMaterial({
     color: COLOR_PARTICULA,
-    size: 0.07,
+    size: 0.065,
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.38,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   })
   const particulas = new THREE.Points(particulasGeo, particulasMat)
   grupoMundo.add(particulas)
 
-  // Interacción de puntero: paralaje suave con lerp
   const puntero = { x: 0, y: 0 }
+  let rectContenedor = contenedor.getBoundingClientRect()
+  const refrescarRect = () => {
+    rectContenedor = contenedor.getBoundingClientRect()
+  }
   const onPointerMove = (evento: PointerEvent) => {
-    const rect = contenedor.getBoundingClientRect()
-    puntero.x = ((evento.clientX - rect.left) / rect.width) * 2 - 1
-    puntero.y = -(((evento.clientY - rect.top) / rect.height) * 2 - 1)
+    if (rectContenedor.width <= 0 || rectContenedor.height <= 0) return
+    puntero.x = ((evento.clientX - rectContenedor.left) / rectContenedor.width) * 2 - 1
+    puntero.y = -(((evento.clientY - rectContenedor.top) / rectContenedor.height) * 2 - 1)
   }
   const onPointerLeave = () => {
     puntero.x = 0
     puntero.y = 0
   }
+  contenedor.addEventListener('pointerenter', refrescarRect, { passive: true })
   contenedor.addEventListener('pointermove', onPointerMove, { passive: true })
   contenedor.addEventListener('pointerleave', onPointerLeave)
 
-  // Movimiento reducido: sin auto-rotación ni pulsos
   const mqlMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)')
   let reducirMovimiento = mqlMovimiento.matches
   controles.autoRotate = !reducirMovimiento
@@ -503,9 +601,8 @@ onMounted(() => {
     const activo = whatIfRef.value
     const factorLerp = reducirMovimiento ? 1 : 0.05
 
-    // Paralaje: el mundo se inclina levemente hacia el puntero.
-    const rotacionYObjetivo = reducirMovimiento ? 0 : puntero.x * 0.16
-    const rotacionXObjetivo = reducirMovimiento ? 0 : -puntero.y * 0.05
+    const rotacionYObjetivo = reducirMovimiento ? 0 : puntero.x * 0.14
+    const rotacionXObjetivo = reducirMovimiento ? 0 : -puntero.y * 0.045
     grupoMundo.rotation.y += (rotacionYObjetivo - grupoMundo.rotation.y) * factorLerp
     grupoMundo.rotation.x += (rotacionXObjetivo - grupoMundo.rotation.x) * factorLerp
 
@@ -516,12 +613,12 @@ onMounted(() => {
       nave.nodo.material.emissive.lerp(colorObjetivo, 0.07)
       nave.nodo.material.color.lerp(activo ? colorNodoSeguro : colorNodoBase, 0.07)
 
-      const pulso = reducirMovimiento ? 1 : 1 + Math.sin(t * 2.3 + nave.fase) * 0.045
+      const pulso = reducirMovimiento ? 1 : 1 + Math.sin(t * 2.3 + nave.fase) * 0.04
       nave.halo.scale.set(pulso, pulso, 1)
 
-      const opacidadHalo = activo ? 0.68 : 0.42
+      const opacidadHalo = activo ? 0.65 : 0.4
       nave.halo.material.opacity += (opacidadHalo - nave.halo.material.opacity) * 0.08
-      nave.volumen.material.opacity += ((activo ? 0.12 : 0.07) - nave.volumen.material.opacity) * 0.08
+      nave.volumen.material.opacity += ((activo ? 0.11 : 0.06) - nave.volumen.material.opacity) * 0.08
 
       if (nave.guarda) {
         const escalaObjetivo = activo ? 1 : 0.04
@@ -531,14 +628,14 @@ onMounted(() => {
     }
 
     particulasMat.color.lerp(activo ? colorParticulaSeguro : colorParticulaBase, 0.05)
-    const opacidadParticulas = reducirMovimiento ? 0.45 : 0.34 + Math.sin(t * 1.5) * 0.08
+    const opacidadParticulas = reducirMovimiento ? 0.38 : 0.3 + Math.sin(t * 1.5) * 0.06
     particulasMat.opacity += (opacidadParticulas - particulasMat.opacity) * 0.05
     if (!reducirMovimiento) {
-      particulas.rotation.y += 0.0009
+      particulas.rotation.y += 0.0008
     }
 
-    luzRelleno.intensity = reducirMovimiento ? 1.05 : 1.05 + Math.sin(t * 2.4) * 0.35
-    if (!reducirMovimiento) luzRelleno.position.x = -7 + puntero.x * 1.5
+    luzRelleno.intensity = reducirMovimiento ? 0.85 : 0.85 + Math.sin(t * 2.2) * 0.25
+    if (!reducirMovimiento) luzRelleno.position.x = -7 + puntero.x * 1.4
     lineaMat.opacity = reducirMovimiento ? 0.3 : 0.28 + Math.sin(t * 1.2) * 0.05 + (activo ? 0.1 : 0)
 
     barreraMat.uniforms.uTime.value = reducirMovimiento ? 0 : t
@@ -551,7 +648,7 @@ onMounted(() => {
     if (softwareGl) {
       temporizadorSoftware = window.setTimeout(() => {
         if (activoBucle) frameId = requestAnimationFrame(animar)
-      }, 28)
+      }, 36)
     } else {
       frameId = requestAnimationFrame(animar)
     }
@@ -579,6 +676,7 @@ onMounted(() => {
   const redimensionar = () => {
     const nuevoAncho = contenedor.clientWidth || 800
     const nuevoAlto = contenedor.clientHeight || 460
+    refrescarRect()
     camara.aspect = nuevoAncho / nuevoAlto
     camara.updateProjectionMatrix()
     renderer.setSize(nuevoAncho, nuevoAlto)
@@ -632,11 +730,11 @@ onMounted(() => {
     renderer.domElement.removeEventListener('webglcontextlost', alPerderContexto)
     renderer.domElement.removeEventListener('webglcontextrestored', alRestaurarContexto)
     mqlMovimiento.removeEventListener('change', onCambioMovimiento)
+    contenedor.removeEventListener('pointerenter', refrescarRect)
     contenedor.removeEventListener('pointermove', onPointerMove)
     contenedor.removeEventListener('pointerleave', onPointerLeave)
     controles.dispose()
 
-    // Limpieza explícita de geometrías, materiales y texturas GPU
     escena.traverse((objeto) => {
       const recurso = objeto as THREE.Object3D & {
         geometry?: THREE.BufferGeometry
@@ -650,11 +748,14 @@ onMounted(() => {
       }
     })
 
+    texSombra.dispose()
+    texPantalla.dispose()
+    entornoPbr.dispose()
     renderer.dispose()
     try {
       renderer.forceContextLoss()
     } catch {
-      // Algunos navegadores no permiten forzar la pérdida de contexto.
+      // Ignorar en entornos sin soporte.
     }
     if (renderer.domElement.parentNode === contenedor) {
       contenedor.removeChild(renderer.domElement)
@@ -664,7 +765,6 @@ onMounted(() => {
 
 const puntaje = computed(() => formatearPuntaje(props.whatIfActivo ? PUNTAJE_WHAT_IF : PUNTAJE_BASE))
 const delta = formatearPuntaje(PUNTAJE_WHAT_IF - PUNTAJE_BASE)
-
 </script>
 
 <template>
@@ -694,14 +794,14 @@ const delta = formatearPuntaje(PUNTAJE_WHAT_IF - PUNTAJE_BASE)
     />
 
     <div class="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3.5">
-      <p class="inline-flex items-center gap-1.5 rounded border border-xbox-borde/80 bg-[#050C08]/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-tenue">
+      <p class="inline-flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#9FB3C8]">
         Gemelo digital · Three.js
       </p>
       <p
         :class="
           props.whatIfActivo
-            ? 'inline-flex items-center gap-1.5 rounded border border-[#22C55E]/45 bg-[#05180E]/75 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#22C55E]'
-            : 'inline-flex items-center gap-1.5 rounded border border-[#EF4444]/45 bg-[#190808]/75 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#EF4444]'
+            ? 'inline-flex items-center gap-1.5 rounded-full border border-[#22C55E]/40 bg-[#05180E]/75 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#A3E635]'
+            : 'inline-flex items-center gap-1.5 rounded-full border border-[#EF4444]/40 bg-[#190808]/75 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F87171]'
         "
       >
         {{ props.whatIfActivo ? 'Nivel IV · Aceptable' : 'Nivel I · Crítico' }}
@@ -718,43 +818,43 @@ const delta = formatearPuntaje(PUNTAJE_WHAT_IF - PUNTAJE_BASE)
             ? 'Desactivar simulación What-If'
             : 'Activar simulación Control de Ingeniería (What-If)'
         "
-        class="pointer-events-auto inline-flex items-center gap-2.5 rounded-[9px] border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+        class="pointer-events-auto inline-flex items-center gap-2.5 rounded-full border px-3.5 py-2 text-left backdrop-blur-sm transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
         :class="
           props.whatIfActivo
-            ? 'border-[#22C55E]/45 bg-[#071A10]/94 hover:bg-[#0B2416]'
-            : 'border-xbox-borde-fuerte bg-[#050C08]/94 hover:border-[#2DD4BF]/50'
+            ? 'border-[#22C55E]/45 bg-[#071A10]/90 hover:border-[#A3E635] hover:bg-[#0B2416]'
+            : 'border-white/15 bg-[#050C08]/88 hover:border-[#2DD4BF]/55'
         "
       >
         <span
           :class="
             props.whatIfActivo
-              ? 'flex size-8 shrink-0 items-center justify-center rounded-[7px] bg-[#22C55E]/15 text-[#22C55E]'
-              : 'flex size-8 shrink-0 items-center justify-center rounded-[7px] bg-[#EF4444]/10 text-[#EF4444]'
+              ? 'flex size-7 shrink-0 items-center justify-center rounded-full bg-[#22C55E]/15 text-[#A3E635]'
+              : 'flex size-7 shrink-0 items-center justify-center rounded-full bg-[#EF4444]/15 text-[#F87171]'
           "
         >
-          <ShieldCheck v-if="props.whatIfActivo" aria-hidden class="size-4" />
-          <ShieldAlert v-else aria-hidden class="size-4" />
+          <ShieldCheck v-if="props.whatIfActivo" aria-hidden class="size-3.5" />
+          <ShieldAlert v-else aria-hidden class="size-3.5" />
         </span>
         <span>
-          <span class="block text-xs font-bold text-texto">
+          <span class="block text-xs font-semibold tracking-tight text-[#F4FFF8]">
             {{ props.whatIfActivo ? 'Control de Ingeniería activo' : 'Activar Control de Ingeniería' }}
           </span>
-          <span class="block text-[10px] text-apagado">Barandillas y guarda física · What-If</span>
+          <span class="block font-mono text-[10px] text-[#8EA7BC]">Barandillas y guarda física · What-If</span>
         </span>
       </button>
 
-      <div class="pointer-events-auto flex items-center gap-3 rounded-[9px] border border-xbox-borde bg-[#050C08]/94 px-3 py-2">
+      <div class="pointer-events-auto flex items-center gap-3 rounded-2xl border border-white/12 bg-[#050C08]/88 px-3.5 py-2 backdrop-blur-sm">
         <div>
-          <p class="text-[9px] uppercase tracking-[0.16em] text-apagado">Res. 0312</p>
-          <p aria-live="polite" class="tabular text-2xl font-semibold leading-none text-texto">
+          <p class="font-mono text-[9px] uppercase tracking-[0.18em] text-[#8EA7BC]">Res. 0312</p>
+          <p aria-live="polite" class="font-mono text-2xl font-bold leading-none tabular-nums text-[#F4FFF8]">
             {{ puntaje }} %
           </p>
         </div>
         <span
           :class="
             props.whatIfActivo
-              ? 'rounded px-2 py-0.5 text-[10px] font-bold bg-[#22C55E]/15 text-[#22C55E]'
-              : 'rounded px-2 py-0.5 text-[10px] font-bold bg-[#EF4444]/10 text-[#EF4444]'
+              ? 'rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold bg-[#22C55E]/15 text-[#A3E635]'
+              : 'rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold bg-[#EF4444]/15 text-[#F87171]'
           "
         >
           {{ props.whatIfActivo ? `+${delta} pts` : 'Base' }}

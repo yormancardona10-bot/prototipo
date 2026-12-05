@@ -41,7 +41,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="relative z-10 min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+  <div class="relative z-10 flex min-h-dvh flex-col">
     <a
       href="#contenido"
       class="no-imprimir sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded focus:bg-riesgo-acento focus:px-3 focus:py-2 focus:text-xs focus:font-bold focus:text-[#04241f]"
@@ -52,12 +52,12 @@ onBeforeUnmount(() => {
 
     <Sidebar :abierto="menuAbierto" @cerrar="cerrarMenu" />
 
-    <div class="flex min-w-0 flex-col">
+    <div class="flex min-w-0 flex-1 flex-col">
       <BarraTactica
         :titulo="titulo"
         :menu-abierto="menuAbierto"
         :modo-planta="modoPlanta"
-        @abrir-menu="menuAbierto = true"
+        @abrir-menu="menuAbierto = !menuAbierto"
         @alternar-modo-planta="alternarModoPlanta"
       />
 

@@ -1,9 +1,11 @@
 <script setup lang="ts">
-// Visor volumétrico de radio de peligro: semiesfera, onda expansiva y puestos.
+// Visor volumétrico de radio de peligro: semiesfera, onda expansiva y puestos con materiales PBR.
 
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { ShieldAlert } from '@lucide/vue'
 import { crearBarreraInvisible, crearPisoTecnologico } from '@/components/three/pisoTecnologico'
 import type { OrigenPeligro, PuestoEvaluado } from '@/features/simulador/modeloRadioPeligro'
@@ -20,7 +22,7 @@ const errorWebgl = ref(false)
 
 interface PuestoVisual {
   id: string
-  material: THREE.MeshStandardMaterial
+  material: THREE.MeshPhysicalMaterial
   anillo: THREE.MeshBasicMaterial
 }
 
@@ -29,6 +31,17 @@ function soportaWebGL(): boolean {
     if (typeof document === 'undefined') return false
     const canvas = document.createElement('canvas')
     return Boolean(window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')))
+  } catch {
+    return false
+  }
+}
+
+function esWebGLSoftware(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
+  try {
+    const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    if (!ext) return false
+    const nombre = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '')
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(nombre)
   } catch {
     return false
   }
@@ -58,9 +71,18 @@ onMounted(() => {
     return
   }
 
+  const canvasSonda = document.createElement('canvas')
+  const glSonda = canvasSonda.getContext('webgl2') || canvasSonda.getContext('webgl')
+  if (!glSonda) {
+    errorWebgl.value = true
+    return
+  }
+  const softwareGl = esWebGLSoftware(glSonda)
+  glSonda.getExtension('WEBGL_lose_context')?.loseContext()
+
   let renderer: THREE.WebGLRenderer
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
+    renderer = new THREE.WebGLRenderer({ antialias: !softwareGl, alpha: true, powerPreference: 'high-performance' })
   } catch {
     errorWebgl.value = true
     return
@@ -68,7 +90,10 @@ onMounted(() => {
 
   const ancho = nodo.clientWidth || 720
   const alto = nodo.clientHeight || 380
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75))
+  renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 0.96
+  renderer.setPixelRatio(softwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5))
   renderer.setSize(ancho, alto)
   renderer.setClearColor(0x000000, 0)
   renderer.domElement.style.display = 'block'
@@ -80,6 +105,10 @@ onMounted(() => {
   nodo.replaceChildren(renderer.domElement)
 
   const escena = new THREE.Scene()
+  const pmremGenerator = new THREE.PMREMGenerator(renderer)
+  const entornoPbr = pmremGenerator.fromScene(new RoomEnvironment(), 0.04)
+  escena.environment = entornoPbr.texture
+  pmremGenerator.dispose()
 
   const camara = new THREE.PerspectiveCamera(45, ancho / alto, 0.1, 180)
   camara.position.set(22, 20, 25)
@@ -93,11 +122,11 @@ onMounted(() => {
   controles.maxPolarAngle = Math.PI / 2.08
   controles.update()
 
-  escena.add(new THREE.AmbientLight(0xb8cce2, 0.8))
-  const luzPrincipal = new THREE.DirectionalLight(0xd9f7ff, 1.4)
+  escena.add(new THREE.HemisphereLight(0xd9f7ff, 0x05100a, 0.52))
+  const luzPrincipal = new THREE.DirectionalLight(0xf8fafc, 1.4)
   luzPrincipal.position.set(10, 18, 12)
   escena.add(luzPrincipal)
-  const luzOrigen = new THREE.PointLight(COLOR_CRITICO, 3, 22, 1.6)
+  const luzOrigen = new THREE.PointLight(COLOR_CRITICO, 2.4, 22, 1.6)
   escena.add(luzOrigen)
 
   const pisoAncho = 38 * ESCALA_VISUAL
@@ -118,12 +147,11 @@ onMounted(() => {
   })
   escena.add(barreraInvisible)
 
-  // Domo protector geodésico exterior cian luminoso (#2DD4BF)
-  const geometriaDomoExterior = new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2)
+  const geometriaDomoExterior = new THREE.SphereGeometry(1, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2)
   const materialDomoExterior = new THREE.MeshBasicMaterial({
     color: COLOR_ACENTO,
     transparent: true,
-    opacity: 0.08,
+    opacity: 0.06,
     side: THREE.DoubleSide,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -135,7 +163,7 @@ onMounted(() => {
   const materialDomoAlambre = new THREE.MeshBasicMaterial({
     color: 0x5eead4,
     transparent: true,
-    opacity: 0.28,
+    opacity: 0.24,
     wireframe: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -149,7 +177,7 @@ onMounted(() => {
     new THREE.MeshBasicMaterial({
       color: 0x5eead4,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.5,
       side: THREE.DoubleSide,
       depthWrite: false,
     }),
@@ -158,12 +186,11 @@ onMounted(() => {
   anilloExterior.position.y = 0.04
   escena.add(anilloExterior)
 
-  // Semiesfera roja interna de afectación por sobrepresión / onda térmica
   const geometriaSemiesfera = new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2)
   const materialSemiesfera = new THREE.MeshBasicMaterial({
     color: COLOR_CRITICO,
     transparent: true,
-    opacity: 0.16,
+    opacity: 0.14,
     side: THREE.DoubleSide,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -175,7 +202,7 @@ onMounted(() => {
   const materialAlambre = new THREE.MeshBasicMaterial({
     color: 0xff6b6b,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.3,
     wireframe: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -187,7 +214,7 @@ onMounted(() => {
   const materialOnda = new THREE.MeshBasicMaterial({
     color: 0xff8f8f,
     transparent: true,
-    opacity: 0.8,
+    opacity: 0.78,
     side: THREE.DoubleSide,
     depthWrite: false,
   })
@@ -198,13 +225,14 @@ onMounted(() => {
 
   const origenGrupo = new THREE.Group()
   const fuente = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.32, 0.48, 1.25, 18),
-    new THREE.MeshStandardMaterial({
+    new THREE.CylinderGeometry(0.32, 0.48, 1.25, 20),
+    new THREE.MeshPhysicalMaterial({
       color: 0x51242a,
       emissive: COLOR_CRITICO,
-      emissiveIntensity: 0.85,
-      roughness: 0.35,
-      metalness: 0.55,
+      emissiveIntensity: 0.65,
+      roughness: 0.28,
+      metalness: 0.72,
+      clearcoat: 0.6,
     }),
   )
   fuente.position.y = 0.625
@@ -219,17 +247,20 @@ onMounted(() => {
   escena.add(origenGrupo)
 
   const visualesPuestos: PuestoVisual[] = []
+  const bloqueGeo = new RoundedBoxGeometry(0.94, 0.68, 0.94, 2, 0.06)
   for (const puesto of estado.puestos) {
     const grupo = new THREE.Group()
     grupo.position.set(puesto.coordenadas[0] * ESCALA_VISUAL, 0, puesto.coordenadas[1] * ESCALA_VISUAL)
-    const material = new THREE.MeshStandardMaterial({
+    const material = new THREE.MeshPhysicalMaterial({
       color: COLOR_INFO,
       emissive: COLOR_INFO,
-      emissiveIntensity: 0.28,
-      roughness: 0.48,
-      metalness: 0.45,
+      emissiveIntensity: 0.24,
+      roughness: 0.3,
+      metalness: 0.48,
+      clearcoat: 0.75,
+      envMapIntensity: 1.25,
     })
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.68, 0.95), material)
+    const base = new THREE.Mesh(bloqueGeo, material)
     base.position.y = 0.34
     grupo.add(base)
     const anillo = new THREE.MeshBasicMaterial({
@@ -238,7 +269,7 @@ onMounted(() => {
       opacity: 0.65,
       side: THREE.DoubleSide,
     })
-    const marca = new THREE.Mesh(new THREE.RingGeometry(0.65, 0.73, 28), anillo)
+    const marca = new THREE.Mesh(new THREE.RingGeometry(0.65, 0.73, 32), anillo)
     marca.rotation.x = -Math.PI / 2
     marca.position.y = 0.025
     grupo.add(marca)
@@ -263,7 +294,13 @@ onMounted(() => {
   observador.observe(nodo)
 
   let frame = 0
+  let timerSoftware = 0
+  let activoBucle = false
+  let enViewport = true
+  let paginaOculta = false
+
   function animar(tiempo: number): void {
+    if (!activoBucle) return
     const [x, z] = estado.origen.coordenadas
     const radioVisual = estado.radio * ESCALA_VISUAL
     const segundos = reducir ? 0 : tiempo * 0.001
@@ -271,7 +308,7 @@ onMounted(() => {
 
     origenGrupo.position.set(x * ESCALA_VISUAL, 0, z * ESCALA_VISUAL)
     luzOrigen.position.set(x * ESCALA_VISUAL, 2.2, z * ESCALA_VISUAL)
-    luzOrigen.intensity = reducir ? 2.5 : 2.5 + Math.sin(segundos * 3.2) * 0.8
+    luzOrigen.intensity = reducir ? 2.2 : 2.2 + Math.sin(segundos * 3.2) * 0.65
 
     for (const malla of [semiesfera, alambre]) {
       malla.visible = estado.radio > 0
@@ -279,7 +316,7 @@ onMounted(() => {
       malla.position.z = z * ESCALA_VISUAL
       malla.scale.setScalar(Math.max(0.001, radioVisual))
     }
-    materialSemiesfera.opacity = reducir ? 0.16 : 0.15 + Math.sin(segundos * 2.1) * 0.035
+    materialSemiesfera.opacity = reducir ? 0.14 : 0.13 + Math.sin(segundos * 2.1) * 0.03
 
     const radioExterior = Math.max(0.001, radioVisual * 1.38)
     for (const mallaExt of [domoExterior, domoAlambre, anilloExterior]) {
@@ -297,7 +334,7 @@ onMounted(() => {
     onda.position.x = x * ESCALA_VISUAL
     onda.position.z = z * ESCALA_VISUAL
     onda.scale.setScalar(Math.max(0.001, radioVisual * (0.25 + progresoOnda * 0.75)))
-    materialOnda.opacity = reducir ? 0.55 : (1 - progresoOnda) * 0.76
+    materialOnda.opacity = reducir ? 0.55 : (1 - progresoOnda) * 0.74
 
     for (const visual of visualesPuestos) {
       const puesto = estado.puestos.find((item) => item.id === visual.id)
@@ -305,22 +342,68 @@ onMounted(() => {
       const color = afectado ? COLOR_CRITICO : COLOR_INFO
       visual.material.color.setHex(color)
       visual.material.emissive.setHex(color)
-      visual.material.emissiveIntensity = afectado ? 0.85 : 0.28
+      visual.material.emissiveIntensity = afectado ? 0.68 : 0.24
       visual.anillo.color.setHex(afectado ? COLOR_CRITICO : COLOR_ACENTO)
-      visual.anillo.opacity = afectado ? 0.95 : 0.55
+      visual.anillo.opacity = afectado ? 0.92 : 0.52
     }
 
     barreraMat.uniforms.uTime.value = segundos
 
     controles.update()
     renderer.render(escena, camara)
+
+    if (!activoBucle) return
+    if (softwareGl) {
+      timerSoftware = window.setTimeout(() => {
+        if (activoBucle) frame = requestAnimationFrame(animar)
+      }, 36)
+    } else {
+      frame = requestAnimationFrame(animar)
+    }
+  }
+
+  function iniciar(): void {
+    if (activoBucle || !enViewport || paginaOculta) return
+    activoBucle = true
     frame = requestAnimationFrame(animar)
   }
-  frame = requestAnimationFrame(animar)
+
+  function pausar(): void {
+    activoBucle = false
+    cancelAnimationFrame(frame)
+    frame = 0
+    if (timerSoftware) {
+      clearTimeout(timerSoftware)
+      timerSoftware = 0
+    }
+  }
+
+  const obsVisibilidad = typeof IntersectionObserver !== 'undefined'
+    ? new IntersectionObserver(
+        (entradas) => {
+          enViewport = Boolean(entradas[0]?.isIntersecting)
+          if (enViewport && !paginaOculta) iniciar()
+          else pausar()
+        },
+        { threshold: 0.05 },
+      )
+    : null
+  obsVisibilidad?.observe(nodo)
+
+  const alCambiarPagina = () => {
+    paginaOculta = document.hidden
+    if (paginaOculta) pausar()
+    else if (enViewport) iniciar()
+  }
+  document.addEventListener('visibilitychange', alCambiarPagina)
+
+  iniciar()
 
   limpiar = () => {
-    cancelAnimationFrame(frame)
+    pausar()
     observador.disconnect()
+    obsVisibilidad?.disconnect()
+    document.removeEventListener('visibilitychange', alCambiarPagina)
     movimiento.removeEventListener('change', alCambiarMovimiento)
     controles.dispose()
     escena.traverse((objeto) => {
@@ -329,6 +412,7 @@ onMounted(() => {
       if (Array.isArray(recurso.material)) recurso.material.forEach((mat) => mat.dispose())
       else recurso.material?.dispose()
     })
+    entornoPbr.dispose()
     renderer.dispose()
     renderer.domElement.remove()
   }

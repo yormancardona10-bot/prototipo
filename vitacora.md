@@ -1384,4 +1384,67 @@ Persistencia viva en `CLAVE_ESTADO = sisgesst.estado.v1` sin migraciones externa
   - `npm run test:run`: 8 archivos de prueba aprobados, 73 pruebas aprobadas.
   - `npm run build` (`vite build`): paquete de producción generado sin errores.
 
->> **Fin oficial de la bitácora — Certificación QA completada**
+---
+
+## 29. Rediseño Táctico Widescreen, Carga Interactiva, Domo Cristalino 3D y Bento del Panel (03–04 de diciembre de 2026)
+
+**Qué hice:** evolucioné la portada y el centro de mando hacia una experiencia espacial inmersiva de alto contraste con menor saturación informativa, manteniendo operación **100 % frontend y offline**.
+
+1. **Portada renovada (`src/views/LandingView.vue`, `src/components/three/LiquidSculptureHero3D.vue`):**
+   - Hero principal con escultura fluida 3D (`TorusKnotGeometry` deformada vía `onBeforeCompile`, `MeshPhysicalMaterial`, estudio `PMREMGenerator` + `RoomEnvironment` y bokeh reactivo al puntero), acompañada de animaciones de aparición progresiva al abrir la página.
+   - Reubicación de **`SupernovaOrbitalHero.vue`** (Domo Cristalino 3D PBR con chasis `LatheGeometry`, 24 pernos/SMD instanciados vía `InstancedMesh`, pantalla OLED Canvas2D, doble hélice, 6 objetos SST en órbita y 5 botones orbitales dinámicos) en la sección `#modulos` sobre las tarjetas y el carrusel `WarpCarousel.vue`.
+   - Sección `#impacto` (con `HeroTresD.vue`), monitor interactivo (`MonitorGuardianSst.vue`) y bloque de roles/capacidades restaurados con fondo espacial vivo e interactivo y aparición progresiva al desplazarse.
+2. **Centro de mando despejado (`BarraTactica.vue`, `Sidebar.vue`, `PanelView.vue`, `BentoTelemetriaSst.vue`):**
+   - Navegación de módulos convertida en menú desplegable limpio en la barra superior (`BarraTactica.vue`) sin barra negra fija saturada.
+   - Pantalla de carga interactiva (`PantallaCargaInteractiva.vue` + `useCargadorInteractivo.ts`) entre transiciones hacia módulos principales (`/app`, `/app/gemelo`, `/app/gtc45`).
+   - Integración de `BentoTelemetriaSst.vue` y tarjetas tácticas (`TarjetaKpiTactico.vue`) con foco GPU y jerarquía limpia.
+
+---
+
+## 30. Optimización de Rendimiento WebGL, Fluidez 1:1 del Cursor, QR Offline y Limpieza de Código Muerto (04 de diciembre de 2026)
+
+**Qué hice:** optimicé el consumo de CPU/GPU, mejoré la respuesta del puntero y depuré dependencias y archivos huérfanos sin afectar funcionalidades existentes.
+
+1. **Purgado de dependencias y archivos no utilizados:**
+   - Eliminados de `package.json`: `@tresjs/core`, `gsap`, `lenis`, `ogl`, `canvas-confetti`, `@fontsource/*` y paquetes sobrantes de etapas previas.
+   - Eliminados archivos sin uso: `src/composables/useConfettiTactico.ts`, `src/composables/useSpatialRig.ts`, `public/fondo-landing-3d.gif`.
+   - Añadida separación de paquetes (`manualChunks`: `three`, `vue-vendor`, `ui-vendor`) en `vite.config.ts`.
+2. **Rendimiento CSS, WebGL y eventos:**
+   - En `src/assets/css/main.css`: eliminado `background-attachment: fixed` en `body` y migrada la animación `aurora-flow` a `transform: translate3d` acelerado por GPU.
+   - Calibración de `devicePixelRatio`, sombras y pausa por visibilidad/viewport en `LiquidSculptureHero3D.vue`, `SupernovaOrbitalHero.vue`, `WarpCarousel.vue`, `HeroTresD.vue` y `Gtc45Landscape3D.vue`.
+   - Optimización de `src/lib/efectoTextoHover.ts` evitando consultas repetidas a `matchMedia` y asignaciones por frame.
+3. **Fluidez 1:1 del ratón (`CursorNeon.vue`, `useMouseSpotlight.ts`, `XboxMatrixBackground.vue`):**
+   - El núcleo de `CursorNeon.vue` actualiza `translate3d` de forma síncrona 1:1 en `pointermove`; el halo exterior aplica amortiguamiento exponencial independiente de la tasa de refresco (`1 - Math.exp(-26 * dt)`), caché de elementos interactivos (`closest()`) y eliminación de transiciones costosas de `box-shadow`.
+   - `useMouseSpotlight.ts` y `XboxMatrixBackground.vue` pasaron a mover una capa dedicada (`620×620`) mediante `translate3d`, eliminando mutaciones globales de `--mx`/`--my` en `:root`.
+4. **Auditoría del modal QR Android (`ModalDescargaApk.vue`):**
+   - Verificada la generación 100 % offline en PNG vía `qrcode`, renderizado nítido `[image-rendering:pixelated]`, validación de URL y botón funcional de descarga del código QR como imagen `.png`.
+
+---
+
+## 31. Documento Maestro de Stack/Skills, Actualización de Arquitectura SDD y Limpieza Documental (04 de diciembre de 2026)
+
+**Qué hice:** consolidé el inventario técnico completo del software, actualicé el inspector interactivo de Arquitectura SDD y eliminé los `.md` obsoletos o temporales.
+
+1. **Nuevo documento maestro:**
+   - Creado [`docs/INVENTARIO_STACK_SKILLS_Y_ARQUITECTURA.md`](docs/INVENTARIO_STACK_SKILLS_Y_ARQUITECTURA.md) con el detalle completo de arquitectura offline, frameworks (`Vue 3.5.46`, `TypeScript 6.0.3`, `Vite 8.4.1`, `Vue Router 4.6.5`, `Pinia 3.0.4`), librerías UI/datos (`Tailwind CSS 4.3.5`, `Reka UI 2.12.0`, `@tanstack/vue-table 9.3.1`, `@lucide/vue 1.86.0`, `motion-v 2.13.0`, `@vueuse/core 15.1.0`, `vue-sonner 2.0.9`, `qrcode 1.5.4`, `clsx`, `tailwind-merge`), motores 3D/WebGL2 (`Three.js 0.187.0`, shader B-Spline `WebGL2`, `cobe 2.1.0`, SVG/Canvas2D), APIs nativas (Web Audio, Web Speech `es-CO`, View Transitions, `@media print`), QA (`ESLint 10.16.0`, `vue-tsc 3.3.14`, `Vitest 5.1.2`, Playwright) y catálogo de *skills*.
+2. **Actualización de Arquitectura SDD y sincronización documental:**
+   - Renovado `src/components/layout/SddArchitectureDrawer.vue` con **4 pestañas interactivas** (`Metodología`, `Stack`, `Skills`, `Telemetría`) y telemetría ampliada en tiempo real (`Stack base`, `Motor 3D`, `Operación`, `Red`, `Almacenamiento`, `Pines 3D`, `Simulaciones`, `Catálogos`).
+   - Sincronizados `ARSENAL_PROYECTO_SISGESST.md`, `openspec/config.yaml` y `README.md` con el stack Vue 3 + Three.js vigente.
+3. **Depuración de archivos `.md` innecesarios:**
+   - Eliminados **31 archivos Markdown** obsoletos o temporales: 16 `gemini-code-*.md` en la raíz, 9 archivos `*.md` de instrucciones previas en `public/assets/aistudio/` y 6 documentos históricos de la etapa React en `docs/` (`accesibilidad.md`, `datos-simulados.md`, `FASE1_AUDITORIA_SISGESST.md`, `qa.md`, `rendimiento.md`, `sistema-visual.md`).
+   - Conservados únicamente los documentos activos: `README.md`, `ARSENAL_PROYECTO_SISGESST.md`, `GEMINI.md`, `vitacora.md`, `docs/INVENTARIO_STACK_SKILLS_Y_ARQUITECTURA.md` y los artefactos `openspec/changes/evolve-sisgesst-frontend/`.
+
+---
+
+## 32. Validación Final de Cierre (04 de diciembre de 2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `npx vue-tsc --noEmit` | ✅ 0 errores de tipo en modo estricto. |
+| `npm run lint` (`eslint .`) | ✅ 0 errores y 0 advertencias. |
+| `npm run test:run` (`vitest`) | ✅ **8 archivos y 92 pruebas en verde**. |
+| `npm run build` (`vite build`) | ✅ `dist/` generado con separación de chunks (`three`, `vue-vendor`, `ui-vendor`). |
+| Playwright + Chromium (SwiftShader WebGL) | ✅ Verificados portada 3D, cursor 1:1, modal QR PNG offline, menú desplegable del panel y drawer **Arquitectura SDD** (4 pestañas) con 0 errores de consola. |
+| `git commit` / `git push` | ❌ No ejecutado (prohibido por `GEMINI.md`). |
+
+>> **Fin oficial de la bitácora — Proyecto documentado, optimizado y validado**

@@ -35,8 +35,9 @@
   --color-riesgo-naranja: oklch(0.72 0.19 52);
 
   /* --- Tipografía --- */
-  --font-sans: "Segoe UI", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-display: "Plus Jakarta Sans", "Outfit", "Manrope", "Noto Sans", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "DM Sans", "Noto Sans", "SF Pro Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
 
   /* --- Radios y sombras --- */
   --radius-pod: 4px;
@@ -60,9 +61,6 @@
     --alto-barra: 4.25rem;
     --ancho-sidebar: 16.5rem;
     --bisel-pod: 15px;
-    /* Coordenadas del cursor para la luz radial que sigue al mouse (0 % GPU). */
-    --mx: 50%;
-    --my: 50%;
   }
 
   html {
@@ -76,35 +74,43 @@
     min-height: 100dvh;
     background-color: var(--color-xbox-abisal);
     color: var(--color-texto);
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   #app {
     min-height: 100dvh;
     background-color: transparent;
     color: var(--color-texto);
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
     font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     background-image:
       radial-gradient(ellipse 70% 45% at 10% -10%, oklch(0.4 0.16 150 / 0.16), transparent 62%),
       radial-gradient(ellipse 55% 40% at 96% 4%, oklch(0.5 0.14 190 / 0.12), transparent 58%),
       radial-gradient(ellipse 45% 34% at 85% 105%, oklch(0.45 0.18 145 / 0.08), transparent 64%),
       linear-gradient(180deg, #050b07 0%, #071009 58%, #040805 100%);
-    background-attachment: fixed;
-    animation: aurora-flow 26s ease-in-out infinite alternate;
   }
 
   h1,
   h2,
   h3,
   h4 {
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
     text-wrap: balance;
+  }
+
+  html.cursor-neon-activo,
+  html.cursor-neon-activo *,
+  html.cursor-neon-activo *::before,
+  html.cursor-neon-activo *::after {
+    cursor: none !important;
   }
 
   ::selection {
@@ -179,6 +185,7 @@
       radial-gradient(ellipse 42% 36% at 82% 12%, oklch(0.6 0.16 190 / 0.14), transparent 62%),
       radial-gradient(ellipse 36% 30% at 70% 88%, oklch(0.55 0.2 145 / 0.1), transparent 65%);
     filter: blur(18px);
+    will-change: transform;
     animation: aurora-flow 22s ease-in-out infinite alternate;
   }
 
@@ -201,65 +208,48 @@
   .pod {
     position: relative;
     isolation: isolate;
-    background: transparent;
-    border: 0;
+    border-radius: 14px;
+    background: oklch(0.13 0.032 148 / 0.34);
+    border: 1px solid rgba(255, 255, 255, 0.085);
     clip-path: none;
-    box-shadow: none;
+    box-shadow: 0 12px 34px -22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     filter: none;
-    backdrop-filter: none;
-    transition: transform 180ms ease;
+    backdrop-filter: blur(12px);
+    transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
   }
 
   .pod-interactivo {
-    transition: transform 180ms ease;
+    transition: transform 180ms ease, border-color 180ms ease;
   }
   .pod-interactivo:hover,
   .pod-interactivo:focus-visible {
     transform: translateY(-2px);
+    border-color: rgba(45, 212, 191, 0.28);
   }
 
   .pod-elevado {
-    background: transparent;
-    border: 0;
+    background: oklch(0.15 0.038 148 / 0.44);
+    border: 1px solid rgba(163, 230, 53, 0.14);
   }
 
-  /* ==========================================================================
-     MOUSE SPOTLIGHT: foco radial dinámico que sigue el puntero sin re-renders
-     de Vue (--mx / --my actualizados por requestAnimationFrame).
-     ========================================================================== */
 
-  .mouse-spotlight {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 5;
-    background: radial-gradient(
-      520px circle at var(--mx) var(--my),
-      rgba(163, 230, 53, 0.16),
-      transparent 45%
-    );
-    mix-blend-mode: screen;
-    opacity: 0;
-    transition: opacity 0.35s ease;
-  }
-
-  .mouse-spotlight.activo {
-    opacity: 1;
-  }
-
-  /* Glow Widget táctico: halo radial por puntero sin cajas pesadas ni backdrop-blur */
+  /* Glow Widget / Glare Card táctico: inclinación 3D sutil y brillo especular por puntero */
   .kpi-glow {
     position: relative;
     overflow: hidden;
-    border-radius: 10px;
-    border: 1px solid oklch(0.45 0.12 150 / 0.34);
-    background: oklch(0.13 0.038 148 / 0.46);
+    border-radius: 12px;
+    border: 1px solid oklch(0.55 0.1 155 / 0.24);
+    background: oklch(0.14 0.036 150 / 0.34);
     --kx: 50%;
     --ky: 50%;
+    --rx: 0deg;
+    --ry: 0deg;
     --kpi-glow-color: rgba(45, 212, 191, 0.24);
     --kpi-border-color: rgba(45, 212, 191, 0.65);
+    transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+    will-change: transform;
     transition:
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
       border-color 180ms ease,
       box-shadow 220ms ease,
       background-color 180ms ease;
@@ -271,31 +261,32 @@
     inset: 0;
     pointer-events: none;
     background: radial-gradient(
-      240px circle at var(--kx) var(--ky),
-      var(--kpi-glow-color),
-      transparent 72%
+      230px circle at var(--kx) var(--ky),
+      rgba(255, 255, 255, 0.14),
+      var(--kpi-glow-color) 42%,
+      transparent 74%
     );
-    opacity: 0.28;
+    opacity: 0.26;
     transition: opacity 220ms ease;
   }
 
   .kpi-glow::after {
     content: "";
     position: absolute;
-    inset: 0 10% auto;
+    inset: 0 12% auto;
     height: 1.5px;
     pointer-events: none;
     background: linear-gradient(90deg, transparent, var(--kpi-border-color), transparent);
-    opacity: 0.7;
+    opacity: 0.65;
     transition: opacity 200ms ease, inset 220ms ease;
   }
 
   .kpi-glow:hover,
   .kpi-glow:focus-within {
-    transform: translateY(-2px);
+    transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-2px);
     border-color: var(--kpi-border-color);
-    background: oklch(0.15 0.045 148 / 0.62);
-    box-shadow: 0 10px 28px -12px var(--kpi-glow-color);
+    background: oklch(0.16 0.044 150 / 0.5);
+    box-shadow: 0 14px 32px -14px var(--kpi-glow-color);
   }
 
   .kpi-glow:hover::before,
@@ -309,17 +300,18 @@
     inset: 0 4% auto;
   }
 
-  /* Celda Analytics Bento ligera y translúcida sobre el fondo global */
+  /* Celda Analytics Bento / Hovira Glass ligera y translúcida */
   .bento-celda {
-    border-radius: 10px;
-    border: 1px solid oklch(0.42 0.11 148 / 0.3);
-    background: oklch(0.12 0.032 148 / 0.46);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: oklch(0.13 0.032 148 / 0.42);
+    backdrop-filter: blur(10px);
     transition: border-color 160ms ease, background-color 160ms ease, box-shadow 180ms ease;
   }
   .bento-celda:hover {
     border-color: oklch(0.68 0.15 185 / 0.5);
-    background: oklch(0.14 0.038 148 / 0.6);
-    box-shadow: 0 6px 22px -12px rgba(45, 212, 191, 0.22);
+    background: oklch(0.15 0.038 148 / 0.58);
+    box-shadow: 0 8px 24px -12px rgba(45, 212, 191, 0.24);
   }
 
   /* Botón táctico hidráulico (Water Surge) adaptado a esmeralda / cian SISGESST */
@@ -886,13 +878,13 @@
 
 @keyframes aurora-flow {
   0% {
-    background-position: 0% 50%, 100% 0%, 100% 100%, 0 0;
+    transform: translate3d(0%, 0%, 0) scale(1);
   }
   50% {
-    background-position: 7% 4%, 93% 7%, 91% 94%, 0 0;
+    transform: translate3d(2.5%, -1.8%, 0) scale(1.03);
   }
   100% {
-    background-position: 3% 8%, 96% 3%, 86% 97%, 0 0;
+    transform: translate3d(-2%, 1.5%, 0) scale(1.01);
   }
 }
 
@@ -1036,6 +1028,11 @@
   .pagina-enter-from,
   .pagina-leave-to {
     transform: none;
+  }
+  .kpi-glow,
+  .kpi-glow:hover,
+  .kpi-glow:focus-within {
+    transform: none !important;
   }
 }
 

@@ -4,7 +4,6 @@ import App from './App.vue'
 import router from './router'
 import './assets/css/main.css'
 import 'vue-sonner/style.css'
-import 'lenis/dist/lenis.css'
 import { instalarGuardadoDeEmergencia } from './stores/useSisgesstStore'
 
 const app = createApp(App)

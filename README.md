@@ -11,8 +11,8 @@ Demostración **100 % frontend** del Sistema de Gestión de Seguridad y Salud en
 - **Vue Router 4** con `createWebHashHistory` para rutas profundas en hosting estático.
 - **Pinia 3** como única fuente de estado, con persistencia versionada.
 - **TanStack Table v9** para la matriz GTC-45 y la autoevaluación Res. 0312.
-- **Three.js** para las escenas 3D procedurales (topografía GTC-45, planta industrial y radio de peligro).
-- **motion-v**, **GSAP**, **Lenis**, **OGL**, **reka-ui**, **@lucide/vue**, **vue-sonner** y **canvas-confetti** como base visual e interactiva.
+- **Three.js + WebGL2 + Cobe** para escenas 3D procedurales (escultura líquida, supernova orbital, gemelo digital, topografía GTC-45, globo interactivo y carrusel GLSL B-Spline).
+- **motion-v**, **reka-ui**, **@lucide/vue**, **vue-sonner**, **@vueuse/core** y **qrcode** como base visual, interactiva y de generación QR offline.
 - **Vitest 5** + `@vue/test-utils` + jsdom.
 
 La implementación React anterior se conserva como respaldo en `../prototipo-respaldo-react`. El proyecto actual no contiene React, JSX, Zustand ni framer-motion.
@@ -85,7 +85,7 @@ src/
 ├── assets/css/     # Tokens oklch, pods, botones, tablas, impresión
 ├── components/     # Layout, escenas 3D, HUD y primitivas UI
 │   └── ui/         # Botón, tarjeta, insignia, diálogos, radar, campos
-├── composables/    # Rig espacial, sonido, voz, tour y View Transitions
+├── composables/    # Spotlight GPU, sonido Web Audio, voz es-CO, tour ARL y View Transitions
 ├── data/           # Tipos, semilla demo, reductor, persistencia y catálogos
 ├── features/       # Matriz GTC-45, autoevaluación, gráficas y simulador
 ├── lib/            # Normativa, cálculos, consultas, formato, permisos
@@ -132,20 +132,16 @@ Cada acción se persiste de inmediato; la pestaña también sincroniza al oculta
 |---|---|
 | `npm run lint` | 0 errores y 0 advertencias. |
 | `npx vue-tsc --noEmit` | TypeScript estricto sin errores. |
-| `npm run test:run` | 8 archivos y 70 pruebas en verde (lógica normativa, persistencia, voz y montaje de vistas). |
+| `npm run test:run` | 8 archivos y 92 pruebas en verde (lógica normativa, persistencia, voz y montaje de vistas). |
 | `npm run build` | `dist/` generado correctamente. |
 
 ## Documentación
 
 | Documento | Contenido |
 |---|---|
+| [`docs/INVENTARIO_STACK_SKILLS_Y_ARQUITECTURA.md`](docs/INVENTARIO_STACK_SKILLS_Y_ARQUITECTURA.md) | Inventario maestro de frameworks, librerías, motores 3D/WebGL2, APIs nativas, metodología SDD y skills usadas. |
+| [`ARSENAL_PROYECTO_SISGESST.md`](ARSENAL_PROYECTO_SISGESST.md) | Mapa de skills instaladas, dependencias activas y flujo SDD OpenSpec. |
 | [`vitacora.md`](vitacora.md) | Bitácora cronológica del proyecto, incluida la migración a Vue. |
-| [`docs/datos-simulados.md`](docs/datos-simulados.md) | Esquema, conteos, fórmulas y persistencia (etapa React). |
-| [`docs/sistema-visual.md`](docs/sistema-visual.md) | Tokens y componentes de la identidad anterior (referencia histórica). |
-| [`docs/accesibilidad.md`](docs/accesibilidad.md) | Auditoría de la etapa React (referencia histórica). |
-| [`docs/rendimiento.md`](docs/rendimiento.md) | Bundle y estrategia de la etapa React (referencia histórica). |
-| [`docs/qa.md`](docs/qa.md) | Checklist manual de la etapa React (referencia histórica). |
-| [`docs/FASE1_AUDITORIA_SISGESST.md`](docs/FASE1_AUDITORIA_SISGESST.md) | Auditoría inicial del boceto y del entorno. |
 
 ## Limitaciones
 

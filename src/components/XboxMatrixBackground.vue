@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useMouseSpotlight } from '@/composables/useMouseSpotlight'
 import Globe from '@/components/ui/Globe.vue'
 
@@ -12,7 +13,8 @@ withDefaults(
   },
 )
 
-useMouseSpotlight()
+const spotlightRef = ref<HTMLElement | null>(null)
+useMouseSpotlight(spotlightRef, 310)
 </script>
 
 <template>
@@ -56,15 +58,12 @@ useMouseSpotlight()
       </div>
     </div>
 
-    <!-- Luz radial que sigue el cursor (--mx / --my) -->
+    <!-- Luz radial GPU que sigue el cursor sin repintado de pantalla completa -->
     <div
-      class="absolute inset-0"
+      ref="spotlightRef"
+      class="pointer-events-none fixed left-0 top-0 h-[620px] w-[620px] opacity-0 transition-opacity duration-300 will-change-transform"
       style="
-        background: radial-gradient(
-          620px circle at var(--mx) var(--my),
-          rgba(45, 212, 191, 0.14),
-          transparent 42%
-        );
+        background: radial-gradient(circle, rgba(45, 212, 191, 0.14) 0%, transparent 66%);
         mix-blend-mode: screen;
       "
     />

@@ -43,8 +43,8 @@ const faseInspeccion = computed(() =>
 </script>
 
 <template>
-  <div class="relative mx-auto w-full max-w-[17.5rem]">
-    <svg viewBox="0 0 200 200" class="block w-full" role="img" aria-label="Radar de avance por fase PHVA">
+  <div class="relative mx-auto w-full max-w-[19rem]">
+    <svg viewBox="-26 -14 252 234" class="block w-full overflow-visible" role="img" aria-label="Radar de avance por fase PHVA">
       <defs>
         <radialGradient id="radar-relleno" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.42" />

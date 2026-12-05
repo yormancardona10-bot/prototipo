@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import QRCode from 'qrcode'
 import {
+  AlertCircle,
   Check,
   Copy,
   Download,
   ExternalLink,
+  ImageDown,
   QrCode,
   ShieldCheck,
   Smartphone,
@@ -34,12 +36,29 @@ withDefaults(
 
 type ModoQr = 'apk' | 'personalizado' | 'repo'
 
+const REG_ESQUEMA_SEGURO = /^(https?:\/\/|exp:\/\/)\S+/i
+
+function esEnlaceQrValido(valor: string): boolean {
+  const limpio = valor.trim()
+  if (!REG_ESQUEMA_SEGURO.test(limpio)) return false
+  try {
+    const url = new URL(limpio)
+    return url.protocol === 'https:' || url.protocol === 'http:' || url.protocol === 'exp:'
+  } catch {
+    return false
+  }
+}
+
 const abierto = ref(false)
 const modo = ref<ModoQr>('apk')
 const urlPersonalizada = ref('')
 const qrDataUrl = ref('')
 const errorQr = ref(false)
 const copiado = ref(false)
+
+let timerCopiado = 0
+let timerDebounceQr = 0
+let generacionSeq = 0
 
 onMounted(() => {
   try {
@@ -50,34 +69,54 @@ onMounted(() => {
   }
 })
 
+onBeforeUnmount(() => {
+  if (timerCopiado) window.clearTimeout(timerCopiado)
+  if (timerDebounceQr) window.clearTimeout(timerDebounceQr)
+})
+
+const customInvalida = computed(() => {
+  if (modo.value !== 'personalizado') return false
+  const limpia = urlPersonalizada.value.trim()
+  return limpia.length > 0 && !esEnlaceQrValido(limpia)
+})
+
 const urlActiva = computed(() => {
   if (modo.value === 'repo') return CONFIG_APP_MOVIL.urlRepoGithub
   if (modo.value === 'personalizado') {
     const limpia = urlPersonalizada.value.trim()
-    return limpia || CONFIG_APP_MOVIL.urlReleaseApk
+    if (limpia && esEnlaceQrValido(limpia)) return limpia
+    return CONFIG_APP_MOVIL.urlReleaseApk
   }
   return CONFIG_APP_MOVIL.urlReleaseApk
 })
 
 async function generarQrLocal(): Promise<void> {
+  const seq = ++generacionSeq
   errorQr.value = false
   try {
-    qrDataUrl.value = await QRCode.toDataURL(urlActiva.value, {
-      width: 240,
-      margin: 2,
+    const dataUrl = await QRCode.toDataURL(urlActiva.value, {
+      width: 280,
+      margin: 3,
       errorCorrectionLevel: 'M',
       color: {
-        dark: '#050B07',
-        light: '#ECFDF5',
+        dark: '#040906',
+        light: '#F0FDF4',
       },
     })
+    if (seq !== generacionSeq) return
+    qrDataUrl.value = dataUrl
   } catch {
+    if (seq !== generacionSeq) return
     errorQr.value = true
     qrDataUrl.value = ''
   }
 }
 
-watch([abierto, urlActiva], ([estaAbierto]) => {
+watch([abierto, modo], ([estaAbierto]) => {
+  if (timerDebounceQr) {
+    window.clearTimeout(timerDebounceQr)
+    timerDebounceQr = 0
+  }
   if (estaAbierto) {
     void generarQrLocal()
   }
@@ -91,12 +130,18 @@ watch(urlPersonalizada, (nuevo) => {
   } catch {
     // Ignorar en entornos sin localStorage
   }
+
+  if (!abierto.value || modo.value !== 'personalizado') return
+  if (timerDebounceQr) window.clearTimeout(timerDebounceQr)
+  timerDebounceQr = window.setTimeout(() => {
+    timerDebounceQr = 0
+    void generarQrLocal()
+  }, 160)
 })
 
 function abrirModal(): void {
   reproducirRespuestaVoz('inicio')
   abierto.value = true
-  void generarQrLocal()
 }
 
 async function copiarEnlace(): Promise<void> {
@@ -105,12 +150,26 @@ async function copiarEnlace(): Promise<void> {
     copiado.value = true
     reproducirRespuestaVoz('exito')
     toast.success('Enlace copiado al portapapeles')
-    window.setTimeout(() => {
+    if (timerCopiado) window.clearTimeout(timerCopiado)
+    timerCopiado = window.setTimeout(() => {
       copiado.value = false
+      timerCopiado = 0
     }, 1800)
   } catch {
     toast.info('Copia manualmente el enlace mostrado debajo del código QR')
   }
+}
+
+function descargarQrPng(): void {
+  if (!qrDataUrl.value) return
+  const enlace = document.createElement('a')
+  enlace.href = qrDataUrl.value
+  enlace.download = `sisgesst-qr-${modo.value}.png`
+  document.body.appendChild(enlace)
+  enlace.click()
+  document.body.removeChild(enlace)
+  reproducirRespuestaVoz('exito')
+  toast.success('Código QR guardado en PNG')
 }
 </script>
 
@@ -213,25 +272,30 @@ async function copiarEnlace(): Promise<void> {
               id="input-qr-custom"
               v-model="urlPersonalizada"
               type="url"
+              :aria-invalid="customInvalida"
               placeholder="https://github.com/yormancardona10-bot/prototipo-app/releases/download/..."
               class="input-tactico font-mono text-xs"
             />
+            <p v-if="customInvalida" class="flex items-center gap-1.5 text-[11px] text-[#F59E0B]">
+              <AlertCircle aria-hidden class="size-3.5 shrink-0" />
+              Ingresa un enlace válido que inicie por https://, http:// o exp://
+            </p>
           </div>
 
           <div class="grid grid-cols-1 items-center gap-4 rounded-xl border border-[#22C55E]/30 bg-[#040A06] p-4 sm:grid-cols-12">
             <div class="flex flex-col items-center justify-center sm:col-span-5">
-              <div class="rounded-xl border-2 border-[#2DD4BF]/60 bg-[#ECFDF5] p-2.5 shadow-[0_0_24px_rgba(45,212,191,0.22)]">
+              <div class="rounded-xl border-2 border-[#2DD4BF]/60 bg-[#F0FDF4] p-2.5 shadow-[0_0_24px_rgba(45,212,191,0.22)]">
                 <img
                   v-if="qrDataUrl"
                   :src="qrDataUrl"
                   :alt="`Código QR para ${urlActiva}`"
                   width="184"
                   height="184"
-                  class="block h-[184px] w-[184px]"
+                  class="block h-[184px] w-[184px] [image-rendering:pixelated]"
                 />
                 <div
                   v-else
-                  class="flex h-[184px] w-[184px] flex-col items-center justify-center gap-2 text-center text-[#050B07]"
+                  class="flex h-[184px] w-[184px] flex-col items-center justify-center gap-2 text-center text-[#040906]"
                 >
                   <QrCode aria-hidden class="size-12" />
                   <span class="font-mono text-[10px] font-semibold">
@@ -286,6 +350,15 @@ async function copiarEnlace(): Promise<void> {
           </p>
 
           <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              :disabled="!qrDataUrl"
+              class="boton-base boton-brillo boton-secundario px-3.5 py-2 text-xs font-semibold"
+              @click="descargarQrPng"
+            >
+              <ImageDown aria-hidden class="size-3.5" />
+              Descargar PNG
+            </button>
             <a
               :href="urlActiva"
               target="_blank"

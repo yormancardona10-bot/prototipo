@@ -17,14 +17,49 @@ const props = withDefaults(
   { tono: 'neutro', mejorSiSube: true },
 )
 
-const GLOW_POR_TONO: Record<Tono, { glow: string; borde: string }> = {
-  neutro: { glow: 'rgba(45, 212, 191, 0.2)', borde: 'rgba(45, 212, 191, 0.55)' },
-  acento: { glow: 'rgba(45, 212, 191, 0.26)', borde: 'rgba(45, 212, 191, 0.72)' },
-  info: { glow: 'rgba(56, 189, 248, 0.24)', borde: 'rgba(56, 189, 248, 0.65)' },
-  seguro: { glow: 'rgba(34, 197, 94, 0.26)', borde: 'rgba(34, 197, 94, 0.72)' },
-  aviso: { glow: 'rgba(245, 158, 11, 0.26)', borde: 'rgba(245, 158, 11, 0.72)' },
-  critico: { glow: 'rgba(239, 68, 68, 0.28)', borde: 'rgba(239, 68, 68, 0.78)' },
-  naranja: { glow: 'rgba(251, 146, 60, 0.26)', borde: 'rgba(251, 146, 60, 0.72)' },
+const GLOW_POR_TONO: Record<Tono, { glow: string; borde: string; trazo: string; curva: string }> = {
+  neutro: {
+    glow: 'rgba(45, 212, 191, 0.2)',
+    borde: 'rgba(45, 212, 191, 0.55)',
+    trazo: '#2DD4BF',
+    curva: 'M2 28 C 20 26, 30 14, 48 16 C 64 18, 76 9, 94 6',
+  },
+  acento: {
+    glow: 'rgba(45, 212, 191, 0.26)',
+    borde: 'rgba(45, 212, 191, 0.72)',
+    trazo: '#2DD4BF',
+    curva: 'M2 26 C 18 22, 32 25, 48 15 C 62 7, 78 11, 94 4',
+  },
+  info: {
+    glow: 'rgba(56, 189, 248, 0.24)',
+    borde: 'rgba(56, 189, 248, 0.65)',
+    trazo: '#38BDF8',
+    curva: 'M2 24 C 16 14, 34 24, 50 16 C 66 8, 80 14, 94 7',
+  },
+  seguro: {
+    glow: 'rgba(34, 197, 94, 0.26)',
+    borde: 'rgba(34, 197, 94, 0.72)',
+    trazo: '#22C55E',
+    curva: 'M2 29 C 22 25, 36 18, 52 13 C 68 8, 80 6, 94 4',
+  },
+  aviso: {
+    glow: 'rgba(245, 158, 11, 0.26)',
+    borde: 'rgba(245, 158, 11, 0.72)',
+    trazo: '#F59E0B',
+    curva: 'M2 22 C 20 12, 34 26, 52 17 C 68 9, 82 18, 94 11',
+  },
+  critico: {
+    glow: 'rgba(239, 68, 68, 0.28)',
+    borde: 'rgba(239, 68, 68, 0.78)',
+    trazo: '#EF4444',
+    curva: 'M2 12 C 18 24, 34 8, 52 18 C 68 27, 80 15, 94 22',
+  },
+  naranja: {
+    glow: 'rgba(251, 146, 60, 0.26)',
+    borde: 'rgba(251, 146, 60, 0.72)',
+    trazo: '#FB923C',
+    curva: 'M2 26 C 18 16, 36 22, 54 12 C 70 6, 82 14, 94 8',
+  },
 }
 
 const tarjetaRef = ref<HTMLElement | null>(null)
@@ -105,8 +140,21 @@ function alMoverPuntero(evento: PointerEvent): void {
   if (!el) return
   const rect = el.getBoundingClientRect()
   if (rect.width <= 0 || rect.height <= 0) return
-  el.style.setProperty('--kx', `${(evento.clientX - rect.left).toFixed(1)}px`)
-  el.style.setProperty('--ky', `${(evento.clientY - rect.top).toFixed(1)}px`)
+  const x = evento.clientX - rect.left
+  const y = evento.clientY - rect.top
+  const nx = (x / rect.width - 0.5) * 2
+  const ny = (y / rect.height - 0.5) * 2
+  el.style.setProperty('--kx', `${x.toFixed(1)}px`)
+  el.style.setProperty('--ky', `${y.toFixed(1)}px`)
+  el.style.setProperty('--rx', `${(-ny * 4.5).toFixed(2)}deg`)
+  el.style.setProperty('--ry', `${(nx * 5.5).toFixed(2)}deg`)
+}
+
+function alSalirPuntero(): void {
+  const el = tarjetaRef.value
+  if (!el) return
+  el.style.setProperty('--rx', '0deg')
+  el.style.setProperty('--ry', '0deg')
 }
 
 const tendencia = computed(() => {
@@ -124,13 +172,11 @@ const tendencia = computed(() => {
 })
 
 const borde = computed(() => ESTILO_TONO[props.tono])
-const estiloGlow = computed(() => {
-  const paleta = GLOW_POR_TONO[props.tono]
-  return {
-    '--kpi-glow-color': paleta.glow,
-    '--kpi-border-color': paleta.borde,
-  }
-})
+const paletaTono = computed(() => GLOW_POR_TONO[props.tono])
+const estiloGlow = computed(() => ({
+  '--kpi-glow-color': paletaTono.value.glow,
+  '--kpi-border-color': paletaTono.value.borde,
+}))
 </script>
 
 <template>
@@ -139,13 +185,27 @@ const estiloGlow = computed(() => {
     :style="estiloGlow"
     class="kpi-glow group flex flex-col px-3.5 py-3 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]"
     @pointermove="alMoverPuntero"
+    @pointerleave="alSalirPuntero"
   >
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 96 32"
+      fill="none"
+      class="pointer-events-none absolute right-2 bottom-1.5 z-0 h-8 w-24 opacity-30 transition-opacity duration-200 group-hover:opacity-60"
+    >
+      <path
+        :d="paletaTono.curva"
+        :stroke="paletaTono.trazo"
+        stroke-width="1.6"
+        stroke-linecap="round"
+      />
+    </svg>
     <div class="relative z-10 flex items-start justify-between gap-2">
       <p class="etiqueta-hud flex items-center gap-1.5 text-[9px] transition-colors group-hover:text-riesgo-acento">
         <span
           v-if="tono === 'critico'"
           aria-hidden="true"
-          class="size-1.5 rounded-full bg-riesgo-critico animate-pulse"
+          class="size-1.5 rounded-full bg-riesgo-critico"
         />
         {{ etiqueta }}
       </p>

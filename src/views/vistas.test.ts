@@ -8,8 +8,13 @@ import { useSisgesstStore } from '@/stores/useSisgesstStore'
 import SupernovaOrbitalHero from '@/components/three/SupernovaOrbitalHero.vue'
 import CoinFlipEsculturaHero from '@/components/three/CoinFlipEsculturaHero.vue'
 import DomoGlassHero3D from '@/components/three/DomoGlassHero3D.vue'
+import LiquidSculptureHero3D from '@/components/three/LiquidSculptureHero3D.vue'
+import MonitorGuardianSst from '@/components/landing/MonitorGuardianSst.vue'
+import BentoTelemetriaSst from '@/components/dashboard/BentoTelemetriaSst.vue'
 import BarraTactica from '@/components/layout/BarraTactica.vue'
+import AppShell from '@/components/layout/AppShell.vue'
 import ModalDescargaApk from '@/components/layout/ModalDescargaApk.vue'
+import TarjetaKpiTactico from '@/components/ui/TarjetaKpiTactico.vue'
 import WarpCarousel from '@/components/ui/WarpCarousel.vue'
 import HyperText from '@/components/ui/HyperText.vue'
 import Globe from '@/components/ui/Globe.vue'
@@ -361,5 +366,187 @@ describe('Vistas de la aplicación', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('Landing despliega los 9 botones de módulos y roles bajo demanda manteniendo el dock limpio', async () => {
+    const { wrapper } = await montar(LandingView, '/')
+    const btnDesplegar = wrapper.find('button[aria-controls="panel-desplegable-modulos"]')
+    expect(btnDesplegar.exists()).toBe(true)
+    expect(btnDesplegar.attributes('aria-expanded')).toBe('false')
+
+    await btnDesplegar.trigger('click')
+    await nextTick()
+    expect(btnDesplegar.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.find('#panel-desplegable-modulos').findAll('button[role="tab"]')).toHaveLength(9)
+  })
+
+  it('BarraTactica despliega las utilidades en el menú Herramientas sin ocultar Portada', async () => {
+    const { wrapper } = await montar(BarraTactica, '/app', {
+      titulo: 'Panel de mando',
+      menuAbierto: false,
+      modoPlanta: false,
+    })
+
+    const btnHerramientas = wrapper.find('button[aria-controls="menu-herramientas-barra"]')
+    expect(btnHerramientas.exists()).toBe(true)
+    expect(btnHerramientas.attributes('aria-expanded')).toBe('false')
+
+    await btnHerramientas.trigger('click')
+    await nextTick()
+    expect(btnHerramientas.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.find('#menu-herramientas-barra').text()).toContain('Modo Planta')
+    expect(wrapper.find('button[aria-label="Portada"]').exists()).toBe(true)
+  })
+
+  it('PantallaCargaInteractiva muestra el módulo destino, la escultura CoinFlip y permite entrar al instante', async () => {
+    const { default: PantallaCargaInteractiva } = await import('@/components/layout/PantallaCargaInteractiva.vue')
+    const { useCargadorInteractivo } = await import('@/composables/useCargadorInteractivo')
+
+    const cargador = useCargadorInteractivo()
+    cargador.iniciarCarga('/app/gemelo', { forzar: true })
+
+    const wrapper = mount(PantallaCargaInteractiva)
+    await nextTick()
+
+    expect(wrapper.find('#pantalla-carga-interactiva').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Gemelo Digital 3D')
+    expect(wrapper.text()).toContain('05 ASCII')
+
+    const btnEntrar = wrapper.findAll('button').find((b) => b.text().includes('Entrar al módulo'))
+    expect(btnEntrar).toBeTruthy()
+    await btnEntrar!.trigger('click')
+    await nextTick()
+
+    expect(cargador.activo.value).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('Landing mantiene el inicio limpio y posiciona el visor 3D arriba de las tarjetas en #modulos', async () => {
+    const { wrapper } = await montar(LandingView, '/')
+    const seccionHero = wrapper.find('main > section:first-child')
+    const seccionModulos = wrapper.find('#modulos')
+
+    expect(seccionHero.exists()).toBe(true)
+    expect(seccionHero.findComponent(SupernovaOrbitalHero).exists()).toBe(false)
+    expect(seccionModulos.findComponent(SupernovaOrbitalHero).exists()).toBe(true)
+
+    const visorEl = seccionModulos.findComponent(SupernovaOrbitalHero).element
+    const carruselEl = seccionModulos.findComponent(WarpCarousel).element
+    expect(Boolean(visorEl.compareDocumentPosition(carruselEl) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+  })
+
+  it('AppShell despliega y cierra la barra de módulos transparente sin fondo negro fijo', async () => {
+    const { wrapper } = await montar(AppShell, '/app')
+    const btnModulos = wrapper.find('button[aria-controls="navegacion-lateral"]')
+
+    expect(btnModulos.exists()).toBe(true)
+    expect(btnModulos.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.find('#navegacion-lateral').exists()).toBe(false)
+
+    await btnModulos.trigger('click')
+    await nextTick()
+
+    expect(btnModulos.attributes('aria-expanded')).toBe('true')
+    const panelModulos = wrapper.find('#navegacion-lateral')
+    expect(panelModulos.exists()).toBe(true)
+    expect(panelModulos.classes()).toContain('backdrop-blur-2xl')
+    expect(panelModulos.text()).toContain('Módulos disponibles')
+
+    const linkGtc = panelModulos.findAll('a').find((a) => a.attributes('href') === '/app/gtc45' || a.text().includes('Matriz GTC-45'))
+    expect(linkGtc).toBeTruthy()
+    await linkGtc!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('#navegacion-lateral').exists()).toBe(false)
+  })
+
+  it('TarjetaKpiTactico aplica inclinación Glare 3D al mover el puntero y la restablece al salir', async () => {
+    const wrapper = mount(TarjetaKpiTactico, {
+      props: {
+        etiqueta: 'Cumplimiento PHVA',
+        valor: '89,4%',
+        tono: 'seguro',
+      },
+    })
+
+    const article = wrapper.find('article')
+    expect(article.find('svg path').exists()).toBe(true)
+    Object.defineProperty(article.element, 'getBoundingClientRect', {
+      value: () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100 }),
+    })
+
+    await article.trigger('pointermove', { clientX: 160, clientY: 20 })
+    const el = article.element as HTMLElement
+    expect(el.style.getPropertyValue('--kx')).toBe('160.0px')
+    expect(el.style.getPropertyValue('--ky')).toBe('20.0px')
+    expect(el.style.getPropertyValue('--rx')).not.toBe('0deg')
+    expect(el.style.getPropertyValue('--ry')).not.toBe('0deg')
+
+    await article.trigger('pointerleave')
+    expect(el.style.getPropertyValue('--rx')).toBe('0deg')
+    expect(el.style.getPropertyValue('--ry')).toBe('0deg')
+    wrapper.unmount()
+  })
+
+  it('Landing aplica coreografía de entrada a los elementos del encabezado e inicio y oscurece el fondo desde #modulos', async () => {
+    const { wrapper } = await montar(LandingView, '/')
+
+    expect(wrapper.find('header > div > div:first-of-type').classes()).toContain('hero-entrar-izq')
+    expect(wrapper.find('header > div > div:last-of-type').classes()).toContain('hero-entrar-der')
+
+    const seccionHero = wrapper.find('main > section:first-child')
+    expect(seccionHero.find('p').classes()).toContain('hero-materializar')
+    expect(seccionHero.find('h1').classes()).toContain('hero-materializar')
+    expect(seccionHero.find('.hero-franja-metricas').exists()).toBe(true)
+
+    const veloOscuro = wrapper.find('div.bg-\\[\\#010302\\]\\/95')
+    expect(veloOscuro.exists()).toBe(true)
+    expect(veloOscuro.classes()).toContain('opacity-0')
+
+    const btnNavModulos = wrapper.findAll('header nav button').find((b) => b.text().includes('Módulos y Roles'))
+    expect(btnNavModulos).toBeTruthy()
+    await btnNavModulos!.trigger('click')
+    await nextTick()
+    expect(veloOscuro.classes()).toContain('opacity-100')
+  })
+
+  it('LiquidSculptureHero3D se monta y degrada limpiamente sin WebGL en portada oscura', async () => {
+    const wrapper = mount(LiquidSculptureHero3D)
+    expect(wrapper.attributes('aria-hidden')).toBe('true')
+    expect(wrapper.classes()).toContain('pointer-events-none')
+    wrapper.unmount()
+
+    const { wrapper: landing } = await montar(LandingView, '/')
+    expect(landing.findComponent(LiquidSculptureHero3D).exists()).toBe(true)
+  })
+
+  it('MonitorGuardianSst renderiza métricas reales y cambia de modo con botones físicos', async () => {
+    const { wrapper } = await montar(MonitorGuardianSst, '/')
+    expect(wrapper.text()).toContain('Guardián')
+    expect(wrapper.text()).toContain('01 PHVA')
+
+    const btnRiesgos = wrapper.findAll('button').find((b) => b.text().includes('02 RIESGOS'))
+    expect(btnRiesgos).toBeTruthy()
+    await btnRiesgos!.trigger('click')
+    await nextTick()
+    expect(wrapper.text()).toContain('F2 · MATRIZ GTC-45')
+
+    const btnOffline = wrapper.findAll('button').find((b) => b.text().includes('03 OFFLINE'))
+    expect(btnOffline).toBeTruthy()
+    await btnOffline!.trigger('click')
+    await nextTick()
+    expect(wrapper.text()).toContain('0 ms')
+  })
+
+  it('BentoTelemetriaSst muestra distribución GTC-45, simulador de proyección PHVA y barras de telemetría con datos reales', async () => {
+    const { wrapper } = await montar(BentoTelemetriaSst, '/app')
+    expect(wrapper.text()).toContain('Distribución GTC-45')
+    expect(wrapper.text()).toContain('Simulador de cierre')
+    expect(wrapper.text()).toContain('Telemetría')
+
+    const slider = wrapper.find('input[type="range"]')
+    expect(slider.exists()).toBe(true)
+    await slider.setValue('80')
+    await nextTick()
+    expect(wrapper.text()).toContain('80 %')
   })
 })

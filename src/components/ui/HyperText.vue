@@ -210,12 +210,12 @@ onBeforeUnmount(() => {
     :class="cn('inline-flex flex-wrap items-baseline cursor-default select-text', wrapperClass)"
     @mouseenter="triggerAnimation"
   >
-    <template v-for="token in palabrasAgrupadas" :key="token.id">
+    <template v-for="(token, tokenIndex) in palabrasAgrupadas" :key="token.id">
       <span
         v-if="token.esEspacio"
         aria-hidden="true"
-        class="inline-block w-[0.34em]"
-      >{{ ' ' }}</span>
+        class="inline-block w-[0.28em] shrink-0 whitespace-pre select-none"
+      > </span>
       <span
         v-else
         aria-hidden="true"
@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
         <span
           :class="
             animado
-              ? 'absolute inset-0 inline-flex items-baseline justify-between overflow-hidden'
+              ? 'absolute inset-0 inline-flex items-baseline justify-between overflow-visible'
               : 'inline-flex whitespace-nowrap'
           "
         >
@@ -234,13 +234,17 @@ onBeforeUnmount(() => {
             :key="letra.idx"
             :class="
               cn(
-                'inline-block font-mono transition-[transform,opacity] duration-150',
-                letra.resuelta ? 'translate-y-0 opacity-100' : '-translate-y-0.5 opacity-65',
+                'inline-block transition-[transform,opacity,color] duration-150',
+                letra.resuelta
+                  ? 'translate-y-0 opacity-100'
+                  : '-translate-y-0.5 opacity-80 text-[#5EEAD4]',
                 className,
+                !letra.resuelta && 'text-[#5EEAD4]',
               )
             "
           >{{ letra.char }}</span>
         </span>
+        <span v-if="tokenIndex < palabrasAgrupadas.length - 1" class="sr-only">{{ ' ' }}</span>
       </span>
     </template>
   </component>

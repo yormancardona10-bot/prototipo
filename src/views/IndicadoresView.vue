@@ -19,6 +19,8 @@ import TarjetaKpiTactico from '@/components/ui/TarjetaKpiTactico.vue'
 import Insignia from '@/components/ui/Insignia.vue'
 import Aviso from '@/components/ui/Aviso.vue'
 import EstadoVacio from '@/components/ui/EstadoVacio.vue'
+import TactileWaterButton from '@/components/ui/TactileWaterButton.vue'
+import BentoTelemetriaSst from '@/components/dashboard/BentoTelemetriaSst.vue'
 import GraficasIndicadores from '@/features/indicadores/GraficasIndicadores.vue'
 import { calcularIndicadores, calcularPuntajePhva, clasificarSemaforo } from '@/lib/calculos'
 import { registrosDeEmpresa } from '@/lib/consultas'
@@ -107,13 +109,14 @@ const tonoSemaforo = computed(() =>
           <Insignia tono="neutro">Año {{ anio }}</Insignia>
         </template>
         <template #acciones>
-          <RouterLink
+          <TactileWaterButton
             to="/app/autoevaluacion"
-            class="inline-flex h-9 items-center gap-2 rounded-[8px] border border-xbox-borde-fuerte bg-xbox-abisal-2 px-3 text-xs font-semibold text-texto transition-colors hover:border-riesgo-acento/50"
+            tono="esmeralda"
+            class="h-9 px-3.5 text-xs"
           >
             <ClipboardCheck aria-hidden class="size-3.5" />
             Autoevaluación PHVA
-          </RouterLink>
+          </TactileWaterButton>
         </template>
       </EncabezadoPagina>
 
@@ -121,7 +124,7 @@ const tonoSemaforo = computed(() =>
         <div
           role="group"
           aria-label="Periodo de análisis"
-          class="flex flex-wrap gap-1 rounded-[10px] border border-xbox-borde bg-xbox-abisal-2/70 p-1"
+          class="flex flex-wrap gap-1 rounded-xl border border-white/12 bg-emerald-950/25 p-1 backdrop-blur-md"
         >
           <button
             v-for="opcion in PERIODOS"
@@ -187,6 +190,8 @@ const tonoSemaforo = computed(() =>
           <template #icono><Gauge aria-hidden class="size-4" /></template>
         </TarjetaKpiTactico>
       </section>
+
+      <BentoTelemetriaSst />
 
       <Tarjeta elevada>
         <EncabezadoTarjeta

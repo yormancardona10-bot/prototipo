@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { useSisgesstStore } from '@/stores/useSisgesstStore'
 import { puedeVer, type SeccionId } from '@/lib/permisos'
+import { iniciarCarga } from '@/composables/useCargadorInteractivo'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -101,11 +102,23 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0, behavior: 'auto' }),
 })
 
-router.beforeEach((destino) => {
+router.beforeEach((destino, origen) => {
   const seccion = destino.meta.seccion
-  if (!seccion) return true
-  const store = useSisgesstStore()
-  if (!puedeVer(store.estado.rol, seccion)) return { name: 'panel' }
+  if (seccion) {
+    const store = useSisgesstStore()
+    if (!puedeVer(store.estado.rol, seccion)) return { name: 'panel' }
+  }
+
+  const entraAlDashboard = destino.path.startsWith('/app') && !origen.path.startsWith('/app')
+  const cambiaAEscena3DPesada =
+    destino.path !== origen.path &&
+    (destino.path === '/app/gemelo' || destino.path === '/app/gtc45') &&
+    origen.matched.length > 0
+
+  if (entraAlDashboard || cambiaAEscena3DPesada) {
+    iniciarCarga(destino.path)
+  }
+
   return true
 })
 

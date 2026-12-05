@@ -3,6 +3,8 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { Toaster } from 'vue-sonner'
 import { instalarEfectoHoverLetras } from '@/lib/efectoTextoHover'
+import CursorNeon from '@/components/ui/CursorNeon.vue'
+import PantallaCargaInteractiva from '@/components/layout/PantallaCargaInteractiva.vue'
 
 const ruta = useRoute()
 const enDashboard = computed(() => ruta.path.startsWith('/app'))
@@ -24,12 +26,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <CursorNeon />
   <XboxMatrixBackground v-if="enDashboard" :con-globo="conGloboDashboard" />
   <RouterView v-slot="{ Component, route }">
     <Transition name="pagina" mode="out-in">
       <component :is="Component" :key="route.path" />
     </Transition>
   </RouterView>
+  <PantallaCargaInteractiva />
   <Toaster
     position="bottom-right"
     theme="dark"

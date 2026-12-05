@@ -36,7 +36,12 @@ export function instalarEfectoHoverLetras(raiz?: HTMLElement | null): () => void
   }
 
   const contenedor = raiz ?? document.body
-  const reducido = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const mqlReducido = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null
+  let reducirMovimiento = Boolean(mqlReducido?.matches)
+  const alCambiarReducido = (ev: MediaQueryListEvent): void => {
+    reducirMovimiento = ev.matches
+  }
+  mqlReducido?.addEventListener?.('change', alCambiarReducido)
 
   const textosOriginales = new WeakMap<Text, string>()
   const ultimoEscrito = new WeakMap<Text, string>()
@@ -126,7 +131,9 @@ export function instalarEfectoHoverLetras(raiz?: HTMLElement | null): () => void
     const esContenedorInteractivo =
       el.tagName === 'BUTTON' || el.tagName === 'A' || el.tagName === 'LABEL'
 
-    for (const hijo of Array.from(el.childNodes)) {
+    const hijos = el.childNodes
+    for (let i = 0; i < hijos.length; i++) {
+      const hijo = hijos[i]
       if (hijo.nodeType === Node.TEXT_NODE) {
         nodos.push(hijo as Text)
       } else if (
@@ -135,7 +142,9 @@ export function instalarEfectoHoverLetras(raiz?: HTMLElement | null): () => void
         esElementoElegible(hijo) &&
         (hijo.tagName === 'SPAN' || hijo.tagName === 'STRONG' || hijo.tagName === 'P')
       ) {
-        for (const nieto of Array.from(hijo.childNodes)) {
+        const nietos = hijo.childNodes
+        for (let j = 0; j < nietos.length; j++) {
+          const nieto = nietos[j]
           if (nieto.nodeType === Node.TEXT_NODE) {
             nodos.push(nieto as Text)
           }
@@ -146,7 +155,7 @@ export function instalarEfectoHoverLetras(raiz?: HTMLElement | null): () => void
   }
 
   const alPasarMouse = (evento: MouseEvent): void => {
-    if (reducido()) return
+    if (reducirMovimiento) return
     const objetivo = evento.target
     if (!(objetivo instanceof HTMLElement)) return
     if (!esElementoElegible(objetivo)) return
@@ -173,6 +182,7 @@ export function instalarEfectoHoverLetras(raiz?: HTMLElement | null): () => void
   contenedor.addEventListener('mouseout', alSalirMouse, { passive: true })
 
   return () => {
+    mqlReducido?.removeEventListener?.('change', alCambiarReducido)
     contenedor.removeEventListener('mouseover', alPasarMouse)
     contenedor.removeEventListener('mouseout', alSalirMouse)
     for (const nodo of Array.from(animacionesActivas.keys())) {

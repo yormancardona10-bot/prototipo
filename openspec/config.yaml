@@ -14,14 +14,14 @@ context: |
   interfaz de usuario. Los mensajes de commit también, si algún día se usaran.
 
   ## Arquitectura 100 % frontend
-  - Stack: React + TypeScript + Vite + Tailwind CSS.
+  - Stack: Vue 3.5 (`<script setup lang="ts">`) + TypeScript 6 + Vite 8 + Tailwind CSS v4 + Pinia 3 + Three.js + WebGL2.
   - Cero backend, cero llamadas HTTP (fetch/axios/WebSocket), cero APIs
     externas, cero autenticación real y cero variables de entorno de servicio.
   - Toda la información opera con datos simulados realistas tipados en
     `src/data/mockSisgesst.ts`.
-  - Persistencia en `localStorage`, con repositorio local reactivo, versionado
-    del esquema de datos y acción "Restaurar datos demo".
-  - El prototipo debe funcionar completamente offline en el navegador.
+  - Persistencia en `localStorage` (`sisgesst.estado.v1` y `sisgesst.rol.v1`),
+    respaldo en memoria y acción "Restaurar datos demo".
+  - El prototipo opera 100 % offline en el navegador (incluyendo escenas 3D procedurales y generación de QR PNG).
 
   ## Dominio normativo colombiano
   - Resolución 0312 de 2019: Estándares Mínimos del SG-SST y ciclo PHVA
