@@ -1,0 +1,43 @@
+name: CI — Calidad y Build SISGESST
+
+on:
+  pull_request:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Lint, Tipos, Pruebas y Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript (vue-tsc)
+        run: npm run typecheck
+
+      - name: Pruebas (Vitest)
+        run: npm run test:run
+
+      - name: Compilación Vite
+        run: npm run build

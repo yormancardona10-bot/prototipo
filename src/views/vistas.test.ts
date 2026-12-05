@@ -327,6 +327,7 @@ describe('Vistas de la aplicación', () => {
     expect(wrapper.text()).toContain('SISGESST Móvil')
     expect(wrapper.text()).toContain('co.sisgesst.mobile')
     expect(wrapper.text()).toContain('https://github.com/yormancardona10-bot/prototipo-app/releases/latest')
+    expect(wrapper.find('img').attributes('src')).toBe('/assets/aistudio/QR-SISGESST_0418049d.png')
 
     const tabRepo = wrapper.findAll('button[role="tab"]').find((b) => b.text().includes('Repo GitHub'))
     expect(tabRepo).toBeTruthy()

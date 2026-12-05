@@ -38,6 +38,14 @@ Abre la URL que imprime Vite (por defecto `http://localhost:5173`).
 | `npm run test:run` | Vitest una vez, para CI. |
 | `npm run typecheck` | `vue-tsc --noEmit`. |
 
+### Despliegue en GitHub Pages
+
+El repositorio incluye los workflows `.github/workflows/deploy-pages.yml` (publicación automática en cada push a `main`/`master` o manual desde la pestaña **Actions**) y `.github/workflows/ci.yml` (validación de Pull Requests):
+
+1. Sube el proyecto a tu repositorio en GitHub.
+2. En GitHub, entra a **Settings → Pages → Build and deployment → Source** y selecciona **GitHub Actions**.
+3. Al hacer push a `main` (o ejecutar el workflow manualmente), GitHub verificará tipos, ESLint, pruebas y publicará `dist/` con rutas compatibles en subcarpeta.
+
 ## Rutas
 
 | Ruta | Módulo |

@@ -90,7 +90,17 @@ const urlActiva = computed(() => {
   return CONFIG_APP_MOVIL.urlReleaseApk
 })
 
+const usaQrOficial = computed(() => modo.value === 'apk')
+
+const qrSrcActiva = computed(() =>
+  usaQrOficial.value ? CONFIG_APP_MOVIL.imagenQrOficial : qrDataUrl.value,
+)
+
 async function generarQrLocal(): Promise<void> {
+  if (usaQrOficial.value) {
+    errorQr.value = false
+    return
+  }
   const seq = ++generacionSeq
   errorQr.value = false
   try {
@@ -117,7 +127,7 @@ watch([abierto, modo], ([estaAbierto]) => {
     window.clearTimeout(timerDebounceQr)
     timerDebounceQr = 0
   }
-  if (estaAbierto) {
+  if (estaAbierto && !usaQrOficial.value) {
     void generarQrLocal()
   }
 })
@@ -161,10 +171,10 @@ async function copiarEnlace(): Promise<void> {
 }
 
 function descargarQrPng(): void {
-  if (!qrDataUrl.value) return
+  if (!qrSrcActiva.value) return
   const enlace = document.createElement('a')
-  enlace.href = qrDataUrl.value
-  enlace.download = `sisgesst-qr-${modo.value}.png`
+  enlace.href = qrSrcActiva.value
+  enlace.download = usaQrOficial.value ? 'QR-SISGESST.png' : `sisgesst-qr-${modo.value}.png`
   document.body.appendChild(enlace)
   enlace.click()
   document.body.removeChild(enlace)
@@ -284,14 +294,14 @@ function descargarQrPng(): void {
 
           <div class="grid grid-cols-1 items-center gap-4 rounded-xl border border-[#22C55E]/30 bg-[#040A06] p-4 sm:grid-cols-12">
             <div class="flex flex-col items-center justify-center sm:col-span-5">
-              <div class="rounded-xl border-2 border-[#2DD4BF]/60 bg-[#F0FDF4] p-2.5 shadow-[0_0_24px_rgba(45,212,191,0.22)]">
+              <div class="rounded-xl border-2 border-[#2DD4BF]/60 bg-white p-2 shadow-[0_0_24px_rgba(45,212,191,0.22)]">
                 <img
-                  v-if="qrDataUrl"
-                  :src="qrDataUrl"
-                  :alt="`Código QR para ${urlActiva}`"
+                  v-if="qrSrcActiva"
+                  :src="qrSrcActiva"
+                  :alt="usaQrOficial ? 'Código QR oficial SISGESST Móvil' : `Código QR para ${urlActiva}`"
                   width="184"
                   height="184"
-                  class="block h-[184px] w-[184px] [image-rendering:pixelated]"
+                  class="block h-[184px] w-[184px] object-contain [image-rendering:pixelated]"
                 />
                 <div
                   v-else
@@ -304,7 +314,7 @@ function descargarQrPng(): void {
                 </div>
               </div>
               <span class="mt-2 font-mono text-[10px] text-[#2DD4BF]">
-                Generado 100 % offline
+                {{ usaQrOficial ? 'QR oficial SISGESST' : 'Generado 100 % offline' }}
               </span>
             </div>
 
@@ -352,7 +362,7 @@ function descargarQrPng(): void {
           <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
             <button
               type="button"
-              :disabled="!qrDataUrl"
+              :disabled="!qrSrcActiva"
               class="boton-base boton-brillo boton-secundario px-3.5 py-2 text-xs font-semibold"
               @click="descargarQrPng"
             >

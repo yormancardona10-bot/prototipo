@@ -27,3 +27,5 @@ dist/
 
 opencode.json
 .env*
+!.env.example
+/.aistudio/
