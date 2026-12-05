@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint'
 import globals from 'globals'
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', '.agents', 'openspec', 'coverage'] },
+  { ignores: ['dist', 'node_modules', '.agents', '.aistudio', '.github', 'openspec', 'coverage'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...pluginVue.configs['flat/essential'],

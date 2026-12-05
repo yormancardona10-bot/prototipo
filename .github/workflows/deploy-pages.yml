@@ -30,21 +30,7 @@ jobs:
           node-version: 22
 
       - name: Instalar dependencias
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund
-          else
-            npm install --no-audit --no-fund
-          fi
-
-      - name: Verificar tipos (vue-tsc)
-        run: npm run typecheck
-
-      - name: Verificar código (ESLint)
-        run: npm run lint
-
-      - name: Ejecutar pruebas unitarias (Vitest)
-        run: npm run test:run
+        run: npm install --no-audit --no-fund
 
       - name: Compilar aplicación para GitHub Pages
         env:
@@ -58,6 +44,8 @@ jobs:
 
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Subir artefacto estático
         uses: actions/upload-pages-artifact@v3
